@@ -1,0 +1,68 @@
+# FastAPI + server
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+starlette==0.46.2
+python-multipart==0.0.20
+pydantic==2.11.5
+pydantic-settings==2.9.1
+
+# LangChain stack
+langchain==0.3.25
+langchain-community==0.3.24
+langchain-core==0.3.61
+langchain-ollama==0.3.3
+langchain-google-genai==2.0.10
+langchain-text-splitters==0.3.8
+langchain-experimental==0.3.4
+langchain-unstructured==0.1.6
+langsmith==0.3.42
+
+# Embeddings / ML utilities (CPU)
+numpy==1.26.4
+scikit-learn==1.7.0
+
+# Document loaders
+pypdf==5.5.0
+python-docx==1.1.2
+openpyxl==3.1.5
+python-pptx==1.0.2
+unstructured==0.17.2
+unstructured-client==0.35.0
+pillow==11.2.1
+lxml==5.4.0
+beautifulsoup4==4.13.4
+html5lib==1.1
+python-magic==0.4.27
+filetype==1.2.0
+pdfminer-six==20250327
+pdfplumber==0.11.6
+pdf2image==1.17.0
+pytesseract==0.3.13
+markdown==3.8
+pypandoc==1.15
+olefile==0.47
+chardet==5.2.0
+
+# MongoDB
+pymongo==4.13.0
+
+# Graph / network (used in graph_rag.py)
+networkx==3.4.2
+
+# PDF report generation
+reportlab==4.4.1
+
+# General utilities
+requests==2.32.3
+httpx==0.28.1
+python-dotenv==1.1.0
+python-dateutil==2.9.0.post0
+tenacity==9.1.2
+tqdm==4.67.1
+pyyaml==6.0.2
+langdetect==1.0.9
+pandas==2.2.3
+aiofiles==24.1.0
+anyio==4.9.0
+packaging==24.2
+typing-extensions==4.13.2

@@ -1,0 +1,503 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.2);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.3);
+}
+
+/* Firefox scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.2) transparent;
+}
+
+/* LIGHT MODE — KPMG Professional Blue */
+:root {
+  --button-outline: rgba(0,0,0, .10);
+  --badge-outline: rgba(0,0,0, .05);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(0,0,0, .03);
+  --elevate-2: rgba(0,0,0, .08);
+  --background: 220 30% 97%;
+  --foreground: 222 47% 11%;
+  --border: 220 20% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --card-border: 220 20% 88%;
+  --sidebar: 220 35% 95%;
+  --sidebar-foreground: 222 47% 14%;
+  --sidebar-border: 220 20% 88%;
+  --sidebar-primary: 217 91% 55%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 220 30% 90%;
+  --sidebar-accent-foreground: 222 47% 11%;
+  --sidebar-ring: 217 91% 55%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --popover-border: 220 20% 88%;
+  --primary: 217 91% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 25% 92%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 220 25% 93%;
+  --muted-foreground: 220 15% 46%;
+  --accent: 220 25% 92%;
+  --accent-foreground: 222 47% 11%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 220 20% 88%;
+  --ring: 217 91% 55%;
+  --chart-1: 217 91% 55%;
+  --chart-2: 191 100% 40%;
+  --chart-3: 262 80% 58%;
+  --chart-4: 147 78% 42%;
+  --chart-5: 341 75% 51%;
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-serif: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 0.5rem;
+
+  /* KPMG Brand Colors */
+  --kpmg-blue: #00338D;
+  --cobalt: #1E49E2;
+  --dark-blue: #0C233C;
+  --pacific: #00B8F5;
+  --purple-accent: #7213EA;
+  --teal: #098E7E;
+  --green: #009A44;
+  --amber: #EAAA00;
+  --red: #E5001B;
+  --grey-100: #F0F2F7;
+  --grey-200: #E2E6EF;
+  --grey-500: #8492A6;
+
+  /* OSINT theme */
+  --osint-glow: rgba(0, 184, 245, 0.08);
+  --scan-line-color: rgba(0, 184, 245, 0.03);
+  --grid-color: rgba(0, 51, 141, 0.04);
+  --terminal-green: #00C97A;
+
+  --shadow-2xs: 0px 1px 2px 0px rgba(0,0,0,0.06);
+  --shadow-xs: 0px 1px 3px 0px rgba(0,0,0,0.08);
+  --shadow-sm: 0px 2px 4px 0px rgba(0,0,0,0.08), 0px 1px 2px -1px rgba(0,0,0,0.06);
+  --shadow: 0px 4px 6px -1px rgba(0,0,0,0.08), 0px 2px 4px -2px rgba(0,0,0,0.06);
+  --shadow-md: 0px 6px 10px -2px rgba(0,0,0,0.08), 0px 2px 4px -2px rgba(0,0,0,0.06);
+  --shadow-lg: 0px 10px 15px -3px rgba(0,0,0,0.08), 0px 4px 6px -4px rgba(0,0,0,0.06);
+  --shadow-xl: 0px 20px 25px -5px rgba(0,0,0,0.08), 0px 8px 10px -6px rgba(0,0,0,0.06);
+  --shadow-2xl: 0px 25px 50px -12px rgba(0,0,0,0.12);
+  --shadow-glass: 0 10px 25px -5px rgba(27,108,232,0.10), 0 8px 10px -6px rgba(0,0,0,0.08);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+
+/* Fallback for older browsers */
+  --sidebar-primary-border: hsl(var(--sidebar-primary));
+  --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --sidebar-accent-border: hsl(var(--sidebar-accent));
+  --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --primary-border: hsl(var(--primary));
+  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --secondary-border: hsl(var(--secondary));
+  --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --muted-border: hsl(var(--muted));
+  --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --accent-border: hsl(var(--accent));
+  --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --destructive-border: hsl(var(--destructive));
+  --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+}
+
+/* DARK MODE — KPMG Deep Navy */
+.dark {
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+  --background: 222 45% 4%;
+  --foreground: 210 40% 94%;
+  --border: 222 35% 15%;
+  --card: 222 45% 7%;
+  --card-foreground: 210 40% 94%;
+  --card-border: 222 35% 15%;
+  --sidebar: 222 48% 5%;
+  --sidebar-foreground: 210 40% 94%;
+  --sidebar-border: 222 35% 15%;
+  --sidebar-primary: 217 91% 55%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 222 35% 13%;
+  --sidebar-accent-foreground: 210 40% 94%;
+  --sidebar-ring: 217 91% 55%;
+  --popover: 222 40% 9%;
+  --popover-foreground: 210 40% 94%;
+  --popover-border: 222 30% 18%;
+  --primary: 217 91% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 222 35% 13%;
+  --secondary-foreground: 210 40% 94%;
+  --muted: 222 35% 11%;
+  --muted-foreground: 215 20% 55%;
+  --accent: 222 35% 13%;
+  --accent-foreground: 210 40% 94%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 222 30% 18%;
+  --ring: 217 91% 55%;
+  --chart-1: 217 91% 60%;
+  --chart-2: 191 100% 50%;
+  --chart-3: 262 80% 65%;
+  --chart-4: 147 78% 50%;
+  --chart-5: 341 75% 60%;
+  --shadow-2xs: 0px 2px 4px 0px rgba(0,0,0,0.40);
+  --shadow-xs: 0px 2px 6px 0px rgba(0,0,0,0.45);
+  --shadow-sm: 0px 2px 8px 0px rgba(0,0,0,0.45), 0px 1px 2px -1px rgba(0,0,0,0.30);
+  --shadow: 0px 4px 10px -1px rgba(0,0,0,0.45), 0px 2px 4px -2px rgba(0,0,0,0.30);
+  --shadow-md: 0px 6px 14px -2px rgba(0,0,0,0.50), 0px 2px 4px -2px rgba(0,0,0,0.30);
+  --shadow-lg: 0px 10px 20px -3px rgba(0,0,0,0.55), 0px 4px 6px -4px rgba(0,0,0,0.30);
+  --shadow-xl: 0px 20px 30px -5px rgba(0,0,0,0.60), 0px 8px 10px -6px rgba(0,0,0,0.30);
+  --shadow-2xl: 0px 25px 50px -12px rgba(0,0,0,0.70);
+  --shadow-glass: 0 8px 20px -4px rgba(0,0,0,0.50), 0 4px 12px -2px rgba(27,108,232,0.10);
+
+/* Fallback for older browsers */
+  --sidebar-primary-border: hsl(var(--sidebar-primary));
+  --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --sidebar-accent-border: hsl(var(--sidebar-accent));
+  --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --primary-border: hsl(var(--primary));
+  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --secondary-border: hsl(var(--secondary));
+  --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --muted-border: hsl(var(--muted));
+  --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --accent-border: hsl(var(--accent));
+  --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --destructive-border: hsl(var(--destructive));
+  --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --radius: 0.5rem;
+  --spacing: 0.25rem;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-serif: 'Inter', sans-serif;
+  --tracking-normal: 0em;
+
+  /* KPMG Brand Colors (same in dark) */
+  --kpmg-blue: #00338D;
+  --cobalt: #1E49E2;
+  --dark-blue: #0C233C;
+  --pacific: #00B8F5;
+  --purple-accent: #7213EA;
+  --teal: #098E7E;
+  --green: #009A44;
+  --amber: #EAAA00;
+  --red: #E5001B;
+  --grey-100: #F0F2F7;
+  --grey-200: #E2E6EF;
+  --grey-500: #8492A6;
+
+  /* OSINT theme (dark) */
+  --osint-glow: rgba(0, 184, 245, 0.15);
+  --scan-line-color: rgba(0, 184, 245, 0.06);
+  --grid-color: rgba(0, 184, 245, 0.04);
+  --terminal-green: #00FF88;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .hover-highlight {
+    @apply transition-all duration-200;
+  }
+
+  .hover-highlight:hover {
+    @apply ring-2 ring-primary/20 shadow-sm;
+  }
+
+  .hover-highlight:active {
+    @apply ring-2 ring-primary/40 scale-[0.98];
+  }
+
+  .glass {
+    background: hsl(222 40% 9% / 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid hsl(222 30% 25% / 0.5);
+  }
+
+  .glass-light {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .kpmg-section-header {
+    @apply border-b border-border px-6 py-4;
+    background: linear-gradient(to right, hsl(262 80% 30% / 0.35), hsl(217 91% 30% / 0.15));
+  }
+}
+
+/**
+ * Using the elevate system.
+ * Automatic contrast adjustment.
+ *
+ * <element className="hover-elevate" />
+ * <element className="active-elevate-2" />
+ *
+ * // Using the tailwind utility when a data attribute is "on"
+ * <element className="toggle-elevate data-[state=on]:toggle-elevated" />
+ * // Or manually controlling the toggle state
+ * <element className="toggle-elevate toggle-elevated" />
+ *
+ * Elevation systems have to handle many states.
+ * - not-hovered, vs. hovered vs. active  (three mutually exclusive states)
+ * - toggled or not
+ * - focused or not (this is not handled with these utilities)
+ *
+ * Even without handling focused or not, this is six possible combinations that
+ * need to be distinguished from eachother visually.
+ */
+@layer utilities {
+
+  /* Hide ugly search cancel button in Chrome until we can style it properly */
+  input[type="search"]::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  /* Placeholder styling for contentEditable div */
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+  }
+
+  /* .no-default-hover-elevate/no-default-active-elevate is an escape hatch so consumers of
+   * buttons/badges can remove the automatic brightness adjustment on interactions
+   * and program their own. */
+  .no-default-hover-elevate {}
+
+  .no-default-active-elevate {}
+
+
+  /**
+   * Toggleable backgrounds go behind the content. Hoverable/active goes on top.
+   * This way they can stack/compound. Both will overlap the parent's borders!
+   * So borders will be automatically adjusted both on toggle, and hover/active,
+   * and they will be compounded.
+   */
+  .toggle-elevate::before,
+  .toggle-elevate-2::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: -1;
+    /* sits behind content but above backdrop */
+  }
+
+  .toggle-elevate.toggle-elevated::before {
+    background-color: var(--elevate-2);
+  }
+
+  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
+  .border.toggle-elevate::before {
+    inset: -1px;
+  }
+
+  /* Does not work on elements with overflow:hidden! */
+  .hover-elevate:not(.no-default-hover-elevate),
+  .active-elevate:not(.no-default-active-elevate),
+  .hover-elevate-2:not(.no-default-hover-elevate),
+  .active-elevate-2:not(.no-default-active-elevate) {
+    position: relative;
+    z-index: 0;
+  }
+
+  .hover-elevate:not(.no-default-hover-elevate)::after,
+  .active-elevate:not(.no-default-active-elevate)::after,
+  .hover-elevate-2:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:not(.no-default-active-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: 999;
+    /* sits in front of content */
+  }
+
+  .hover-elevate:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-1);
+  }
+
+  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+
+  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate-2:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
+    inset: -1px;
+  }
+}
+
+/* ── KPMG APEX Animations ── */
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes scanLine {
+  0%   { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+@keyframes dataPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.08); opacity: 0.7; }
+}
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--osint-glow); }
+  50%      { box-shadow: 0 0 15px 2px var(--osint-glow); }
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(30px, -20px) scale(1.05); }
+  66%      { transform: translate(-20px, 15px) scale(0.95); }
+}
+
+@layer utilities {
+  .animate-panel-in { animation: panelIn 0.4s ease-out both; }
+  .animate-fade-up  { animation: fadeUp 0.5s ease-out both; }
+  .animate-orb-float { animation: orbFloat 8s ease-in-out infinite; }
+
+  .gradient-text {
+    background: linear-gradient(135deg, var(--pacific), var(--cobalt));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-section {
+    background: var(--dark-blue);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .status-pass    { background: rgba(0,154,68,0.12);  color: #009A44; border: 1px solid rgba(0,154,68,0.25); }
+  .status-fail    { background: rgba(229,0,27,0.12);  color: #E5001B; border: 1px solid rgba(229,0,27,0.25); }
+  .status-partial { background: rgba(234,170,0,0.12); color: #EAAA00; border: 1px solid rgba(234,170,0,0.25); }
+  .status-info    { background: rgba(0,184,245,0.12); color: #00B8F5; border: 1px solid rgba(0,184,245,0.25); }
+
+  /* ── OSINT utilities ── */
+  .osint-grid {
+    background-image: radial-gradient(circle, var(--grid-color) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .osint-scanline {
+    position: relative;
+    overflow: hidden;
+  }
+  .osint-scanline::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      var(--scan-line-color) 50%,
+      transparent 100%
+    );
+    background-size: 100% 8px;
+    animation: scanLine 4s linear infinite;
+    opacity: 0;
+  }
+  .dark .osint-scanline::before {
+    opacity: 1;
+  }
+
+  .glow-border {
+    animation: glowPulse 3s ease-in-out infinite;
+  }
+
+  .data-pulse {
+    animation: dataPulse 2s ease-in-out infinite;
+  }
+
+  .terminal-text {
+    font-family: var(--font-mono);
+    color: var(--terminal-green);
+  }
+
+  .card-interactive {
+    transition: all 0.2s ease;
+  }
+  .card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -5px var(--osint-glow), 0 4px 10px -6px rgba(0,0,0,0.1);
+  }
+  .dark .card-interactive:hover {
+    box-shadow: 0 8px 25px -5px var(--osint-glow), 0 0 20px -5px var(--osint-glow);
+  }
+}
