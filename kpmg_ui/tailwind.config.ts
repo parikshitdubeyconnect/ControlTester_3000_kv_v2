@@ -6,10 +6,7 @@ export default {
   theme: {
     extend: {
       borderRadius: {
-        "3xl": "0.5rem",
-        "2xl": "0.5rem",
-        xl: "0.5rem",
-        lg: "0.5rem",
+        lg: "1rem",
         md: "0.5rem",
         sm: "0.375rem",
       },

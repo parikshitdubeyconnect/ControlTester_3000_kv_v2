@@ -268,22 +268,22 @@ export default function RiskAssessmentPage() {
     id;
 
   return (
-    <div className="trace-workbench-shell flex flex-col h-screen bg-slate-50">
+    <div className="flex flex-col h-screen bg-slate-50">
       <HeroSection
         title="Risk Assessment"
         subtitle="Application risk assessments — questionnaire, inherent scoring, residual analysis"
         icon={ShieldAlert}
       />
 
-      <div className="trace-workbench-layout">
+      <div className="flex flex-1 overflow-hidden">
         {/* ── Left panel: assessment list ── */}
-        <div className="trace-workbench-rail w-72 bg-white border-r border-slate-200 flex flex-col">
+        <div className="w-72 bg-white border-r border-slate-200 flex flex-col">
           <div className="p-4 border-b border-slate-100">
             <Button className="w-full" size="sm" onClick={() => { setShowCreate(true); setRightTab("dashboard"); }}>
               <Plus className="w-4 h-4 mr-2" /> New Assessment
             </Button>
           </div>
-          <ScrollArea className="trace-workbench-scroll flex-1">
+          <ScrollArea className="flex-1">
             {error && (
               <div className="mx-3 mt-3 p-2 rounded bg-red-50 border border-red-200 text-xs text-red-600">{error}</div>
             )}
@@ -310,7 +310,7 @@ export default function RiskAssessmentPage() {
         </div>
 
         {/* ── Right panel ── */}
-        <div className="trace-workbench-main flex-1 overflow-auto p-6">
+        <div className="flex-1 overflow-auto p-6">
           {/* Create modal */}
           {showCreate && (
             <Card className="max-w-lg mx-auto mb-6">

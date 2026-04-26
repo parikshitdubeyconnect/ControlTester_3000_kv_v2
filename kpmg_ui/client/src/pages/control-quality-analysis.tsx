@@ -1,83 +1,117 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
-import { ChevronDown, ChevronUp, Download } from "lucide-react";
 import {
-  Bar,
+  ArrowLeft,
+  Download,
+  CheckCircle,
+  Lock,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
+import Footer from "@/components/Footer";
+import {
   BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
+  Bar,
   XAxis,
   YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
 } from "recharts";
-import TraceStandalonePage from "@/components/TraceStandalonePage";
-import {
-  TraceLockedState,
-  TraceMetricCard,
-  TracePanel,
-  TraceSectionHeading,
-  TraceStatusRibbon,
-} from "@/components/TraceAnalysisPrimitives";
-import { type ApexControl } from "@/data/apex-controls-data";
+import { APEX_CSV, type ApexControl } from "@/data/apex-controls-data";
 
-type RagType = "green" | "amber" | "red";
-type FilterType = "all" | RagType;
-type ExampleTab = RagType;
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const PAGE_SIZE = 50;
-
-function score(control: ApexControl) {
-  return control.who + control.what + control.where + control.how + control.when + control.why;
+function score(c: ApexControl) {
+  return c.who + c.what + c.where + c.how + c.when + c.why;
 }
 
-function rag(control: ApexControl): RagType {
-  const missing = 6 - score(control);
+function rag(c: ApexControl): "green" | "amber" | "red" {
+  const missing = 6 - score(c);
   if (missing <= 1) return "green";
   if (missing === 2) return "amber";
   return "red";
 }
 
-function ActionButton({ children }: { children: React.ReactNode }) {
-  return (
-    <button className="inline-flex items-center gap-2 rounded-[18px] bg-[#00338D] px-5 py-3 text-[15px] font-bold text-white shadow-[0_16px_40px_-30px_rgba(0,51,141,0.55)] transition-transform hover:-translate-y-px">
-      <Download className="h-4 w-4" />
-      {children}
-    </button>
-  );
-}
+type RagType = "green" | "amber" | "red";
+type FilterType = "all" | RagType;
+
+const PAGE_SIZE = 50;
+
+const RAG_STYLES: Record<RagType, { pill: string; chip: string }> = {
+  green: { pill: "bg-[#EDFBF5] text-[#009A44]", chip: "bg-[#EDFBF5] text-[#009A44]" },
+  amber: { pill: "bg-[#FFFBEB] text-[#92600A]", chip: "bg-[#FFFBEB] text-[#92600A]" },
+  red:   { pill: "bg-[#FFF0F0] text-[#E5001B]", chip: "bg-[#FFF0F0] text-[#E5001B]" },
+};
 
 function DimCheck({ present }: { present: 0 | 1 }) {
   return present ? (
-    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#DDF8EA] text-[15px] font-bold text-[#008D41]">
-      ✓
-    </span>
+    <span className="inline-flex items-center justify-center w-[22px] h-[22px] rounded-md bg-[#D1FAE5] text-[#065F46] text-[12px] font-bold">✓</span>
   ) : (
-    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#FDE3E6] text-[15px] font-bold text-[#D92A3A]">
-      ✕
-    </span>
+    <span className="inline-flex items-center justify-center w-[22px] h-[22px] rounded-md bg-[#FEE2E2] text-[#991B1B] text-[12px] font-bold">✗</span>
   );
 }
 
-const RAG_BADGE_CLASS: Record<RagType, string> = {
-  green: "bg-[#EDFBF5] text-[#009A44]",
-  amber: "bg-[#FFF8E7] text-[#92600A]",
-  red: "bg-[#FFF0F0] text-[#E5001B]",
-};
+function KpiCard({
+  label,
+  value,
+  sub,
+  badge,
+  badgeClass,
+  accentColor,
+  scoreBar,
+}: {
+  label: string;
+  value: React.ReactNode;
+  sub: string;
+  badge: string;
+  badgeClass: string;
+  accentColor: string;
+  scoreBar?: number;
+}) {
+  return (
+    <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-7 relative overflow-hidden flex flex-col gap-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+      <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl" style={{ background: accentColor }} />
+      <div className="text-[11px] font-bold text-[#00338D] tracking-[2px] uppercase mt-1">{label}</div>
+      <div>
+        <div className="font-bold text-[38px] text-[#0C233C] tracking-tight leading-none mb-1">{value}</div>
+        <div className="text-[13px] text-[#8492A6] mt-1">{sub}</div>
+      </div>
+      {scoreBar !== undefined && (
+        <div className="h-1.5 bg-[#E2E6EF] rounded-full overflow-hidden">
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${scoreBar}%`,
+              background: "linear-gradient(90deg, #E5001B 0%, #EAAA00 50%, #009A44 100%)",
+            }}
+          />
+        </div>
+      )}
+      {badge && (
+        <span className={`inline-flex items-center self-start text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}`}>
+          {badge}
+        </span>
+      )}
+    </div>
+  );
+}
 
-const EXAMPLES: Record<
-  ExampleTab,
-  {
-    id: string;
-    text: React.ReactNode;
-    score: number;
-    ragLabel: string;
-    ragColor: string;
-    dims: { dim: string; dimClassName: string; text: string; present: boolean }[];
-  }
-> = {
+// ─── Example Control Card ─────────────────────────────────────────────────────
+
+type ExampleTab = "green" | "amber" | "red";
+
+const EXAMPLES: Record<ExampleTab, {
+  id: string;
+  text: React.ReactNode;
+  score: number;
+  ragLabel: string;
+  ragColor: string;
+  dims: { dim: string; dimClass: string; text: string; present: boolean }[];
+}> = {
   green: {
     id: "CTRL-0189",
     score: 6,
@@ -85,529 +119,575 @@ const EXAMPLES: Record<
     ragColor: "#009A44",
     text: (
       <>
-        “<span className="rounded-sm bg-[#DBEAFE] px-1 text-[#1E40AF] font-semibold">The IRM Governance team</span> will{" "}
-        <span className="rounded-sm bg-[#D9F6E8] px-1 text-[#006F45] font-semibold">review all policy and configuration changes</span>{" "}
-        <span className="rounded-sm bg-[#FFF0D2] px-1 text-[#9A5E00] font-semibold">through the SIEM platform, via Splunk audit logs</span>{" "}
-        <span className="rounded-sm bg-[#EFE7FF] px-1 text-[#6B20D9] font-semibold">triggered automatically to their monitored inbox</span>{" "}
-        <span className="rounded-sm bg-[#FFE3F2] px-1 text-[#B30E66] font-semibold">on a daily basis</span>{" "}
-        <span className="rounded-sm bg-[#FFEAD6] px-1 text-[#A34E00] font-semibold">to identify and investigate unauthorised changes before they impact system integrity</span>.”
+        &ldquo;<span className="bg-[#DBEAFE] text-[#1E40AF] font-semibold px-0.5 rounded-sm">The IRM Governance team</span> will{" "}
+        <span className="bg-[#D1FAE5] text-[#065F46] font-semibold px-0.5 rounded-sm">review all policy and configuration changes</span>{" "}
+        <span className="bg-[#FEF3C7] text-[#92400E] font-semibold px-0.5 rounded-sm">through the SIEM platform, via Splunk audit logs</span>{" "}
+        <span className="bg-[#EDE9FE] text-[#5B21B6] font-semibold px-0.5 rounded-sm">triggered automatically to their monitored inbox</span>{" "}
+        <span className="bg-[#FCE7F3] text-[#9D174D] font-semibold px-0.5 rounded-sm">on a daily basis</span>{" "}
+        <span className="bg-[#FFEDD5] text-[#92400E] font-semibold px-0.5 rounded-sm">to identify and investigate any unauthorised policy or configuration changes before they impact system integrity</span>.&rdquo;
       </>
     ),
     dims: [
-      { dim: "WHO", dimClassName: "text-[#1E40AF]", text: "IRM Governance team", present: true },
-      { dim: "WHAT", dimClassName: "text-[#006F45]", text: "Review all policy and configuration changes", present: true },
-      { dim: "WHERE", dimClassName: "text-[#9A5E00]", text: "SIEM platform / Splunk audit logs", present: true },
-      { dim: "HOW", dimClassName: "text-[#6B20D9]", text: "Triggered automatically to monitored inbox", present: true },
-      { dim: "WHEN", dimClassName: "text-[#B30E66]", text: "Daily", present: true },
-      { dim: "WHY", dimClassName: "text-[#A34E00]", text: "Identify unauthorised changes before they impact system integrity", present: true },
+      { dim: "WHO", dimClass: "text-[#1E40AF]", text: "IRM Governance team", present: true },
+      { dim: "WHAT", dimClass: "text-[#065F46]", text: "Review all policy and configuration changes", present: true },
+      { dim: "WHERE", dimClass: "text-[#92400E]", text: "SIEM platform / Splunk audit logs", present: true },
+      { dim: "HOW", dimClass: "text-[#5B21B6]", text: "Triggered automatically to monitored inbox", present: true },
+      { dim: "WHEN", dimClass: "text-[#9D174D]", text: "Daily", present: true },
+      { dim: "WHY", dimClass: "text-[#92400E]", text: "To identify unauthorised changes before they impact system integrity", present: true },
     ],
   },
   amber: {
     id: "CTRL-0542",
     score: 4,
-    ragLabel: "AMBER — 2 elements missing",
-    ragColor: "#B67800",
+    ragLabel: "AMBER — 2 elements missing, improvement recommended",
+    ragColor: "#92600A",
     text: (
       <>
-        “<span className="rounded-sm bg-[#DBEAFE] px-1 text-[#1E40AF] font-semibold">The Finance Operations team</span> will{" "}
-        <span className="rounded-sm bg-[#D9F6E8] px-1 text-[#006F45] font-semibold">perform a three-way match of purchase orders, goods received notes and supplier invoices</span>{" "}
-        <span className="rounded-sm bg-[#FFF0D2] px-1 text-[#9A5E00] font-semibold">within the ERP system</span>{" "}
-        on a <span className="rounded-sm bg-[#FFE3F2] px-1 text-[#B30E66] font-semibold">monthly basis</span> prior to payment approval.”
+        &ldquo;<span className="bg-[#DBEAFE] text-[#1E40AF] font-semibold px-0.5 rounded-sm">The Finance Operations team</span> will{" "}
+        <span className="bg-[#D1FAE5] text-[#065F46] font-semibold px-0.5 rounded-sm">perform a three-way match of purchase orders, goods received notes and supplier invoices</span>{" "}
+        <span className="bg-[#FEF3C7] text-[#92400E] font-semibold px-0.5 rounded-sm">within the ERP system</span>{" "}
+        on a <span className="bg-[#FCE7F3] text-[#9D174D] font-semibold px-0.5 rounded-sm">monthly basis</span>{" "}
+        prior to payment run approval.&rdquo;
       </>
     ),
     dims: [
-      { dim: "WHO", dimClassName: "text-[#1E40AF]", text: "Finance Operations team", present: true },
-      { dim: "WHAT", dimClassName: "text-[#006F45]", text: "Three-way match of POs, GRNs and invoices", present: true },
-      { dim: "WHERE", dimClassName: "text-[#9A5E00]", text: "ERP system", present: true },
-      { dim: "HOW", dimClassName: "text-[#6B20D9]", text: "Method not specified", present: false },
-      { dim: "WHEN", dimClassName: "text-[#B30E66]", text: "Monthly, prior to payment run", present: true },
-      { dim: "WHY", dimClassName: "text-[#A34E00]", text: "Business rationale not stated", present: false },
+      { dim: "WHO", dimClass: "text-[#1E40AF]", text: "Finance Operations team", present: true },
+      { dim: "WHAT", dimClass: "text-[#065F46]", text: "Three-way match of POs, GRNs and invoices", present: true },
+      { dim: "WHERE", dimClass: "text-[#92400E]", text: "ERP system", present: true },
+      { dim: "HOW", dimClass: "text-[#5B21B6]", text: "Not specified — automated or manual?", present: false },
+      { dim: "WHEN", dimClass: "text-[#9D174D]", text: "Monthly, prior to payment run", present: true },
+      { dim: "WHY", dimClass: "text-[#92400E]", text: "Purpose not stated — fraud prevention? Accuracy?", present: false },
     ],
   },
   red: {
     id: "CTRL-0901",
     score: 2,
-    ragLabel: "RED — 4 elements missing",
-    ragColor: "#D92A3A",
+    ragLabel: "RED — 4 elements missing, urgent rewrite required",
+    ragColor: "#E5001B",
     text: (
       <>
-        “Access rights to the <span className="rounded-sm bg-[#FFF0D2] px-1 text-[#9A5E00] font-semibold">trading platform</span> are{" "}
-        <span className="rounded-sm bg-[#D9F6E8] px-1 text-[#006F45] font-semibold">reviewed</span> and inappropriate access is removed.”
+        &ldquo;Access rights to the{" "}
+        <span className="bg-[#FEF3C7] text-[#92400E] font-semibold px-0.5 rounded-sm">trading platform</span>{" "}
+        are <span className="bg-[#D1FAE5] text-[#065F46] font-semibold px-0.5 rounded-sm">reviewed</span>{" "}
+        and any inappropriate access is removed.&rdquo;
       </>
     ),
     dims: [
-      { dim: "WHO", dimClassName: "text-[#1E40AF]", text: "No performer identified", present: false },
-      { dim: "WHAT", dimClassName: "text-[#006F45]", text: "Review access rights and remove inappropriate access", present: true },
-      { dim: "WHERE", dimClassName: "text-[#9A5E00]", text: "Trading platform", present: true },
-      { dim: "HOW", dimClassName: "text-[#6B20D9]", text: "No method or tool described", present: false },
-      { dim: "WHEN", dimClassName: "text-[#B30E66]", text: "No timing or frequency defined", present: false },
-      { dim: "WHY", dimClassName: "text-[#A34E00]", text: "No rationale stated", present: false },
+      { dim: "WHO", dimClass: "text-[#1E40AF]", text: "Not specified — no control owner identified", present: false },
+      { dim: "WHAT", dimClass: "text-[#065F46]", text: "Review access rights; remove inappropriate access", present: true },
+      { dim: "WHERE", dimClass: "text-[#92400E]", text: "Trading platform", present: true },
+      { dim: "HOW", dimClass: "text-[#5B21B6]", text: "No process or tooling described", present: false },
+      { dim: "WHEN", dimClass: "text-[#9D174D]", text: "No frequency or trigger defined", present: false },
+      { dim: "WHY", dimClass: "text-[#92400E]", text: "Rationale not stated", present: false },
     ],
   },
 };
 
+// ─── Main Page ───────────────────────────────────────────────────────────────
+
 export default function ControlQualityAnalysisPage() {
   const [, navigate] = useLocation();
-  const [controls, setControls] = useState<ApexControl[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isLocked, setIsLocked] = useState(false);
   const [filter, setFilter] = useState<FilterType>("all");
   const [page, setPage] = useState(0);
-  const [exampleTab, setExampleTab] = useState<ExampleTab>("green");
+  const [exTab, setExTab] = useState<ExampleTab>("green");
   const [examplesOpen, setExamplesOpen] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const allRes = await fetch("/api/controls-library/all-controls");
-        if (!allRes.ok) throw new Error(`Failed to fetch controls: ${allRes.status}`);
-        const allData = await allRes.json();
-        const rawControls = allData.controls ?? [];
-        if (rawControls.length === 0) {
-          if (!cancelled) setLoading(false);
-          return;
-        }
-        const payload = rawControls.map((c: any) => ({
-          control_id: c.control_id ?? String(c.id ?? ""),
-          name: c.control_name ?? c.name ?? "",
-          description: c.description ?? "",
-        }));
-        const qaRes = await fetch("/api/controls-library/quality-analysis", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ controls: payload }),
-        });
-        if (!qaRes.ok) throw new Error(`Quality analysis failed: ${qaRes.status}`);
-        const qaData = await qaRes.json();
-        const results = qaData.results ?? [];
-        const ctrlMap = new Map(rawControls.map((c: any) => [c.control_id ?? c.id, c]));
-        const mapped: ApexControl[] = results.map((r: any) => {
-          const ctrl = (ctrlMap.get(r.control_id) ?? {}) as any;
-          return {
-            id: r.control_id,
-            name: r.control_name ?? ctrl.control_name ?? r.control_id,
-            text: ctrl.description ?? "",
-            area: ctrl.domain ?? "",
-            type: ctrl.control_type ?? "",
-            owner: "Unassigned",
-            lastAssessed: "",
-            who: r.who ? 1 : 0,
-            what: r.what ? 1 : 0,
-            where: r.where ? 1 : 0,
-            how: r.how ? 1 : 0,
-            when: r.when ? 1 : 0,
-            why: r.why ? 1 : 0,
-            score: r.score ?? 0,
-          };
-        });
-        if (!cancelled) setControls(mapped);
-      } catch (err) {
-        console.warn("5W1H analysis load failed:", err);
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load analysis");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    if (!localStorage.getItem("apex_diagnostics_run")) {
+      setIsLocked(true);
     }
-    load();
-    return () => { cancelled = true; };
   }, []);
 
-  const greenCount = useMemo(() => controls.filter((control) => rag(control) === "green").length, [controls]);
-  const amberCount = useMemo(() => controls.filter((control) => rag(control) === "amber").length, [controls]);
-  const redCount = useMemo(() => controls.filter((control) => rag(control) === "red").length, [controls]);
-  const avgScore = useMemo(() => {
-    if (controls.length === 0) return "0.00";
-    const total = controls.reduce((sum, control) => sum + score(control), 0);
-    return (total / controls.length).toFixed(2);
-  }, [controls]);
-  const improvePct = useMemo(() => {
-    if (controls.length === 0) return "0.0";
-    return (((amberCount + redCount) / controls.length) * 100).toFixed(1);
-  }, [amberCount, redCount, controls]);
+  // Compute stats from live data
+  const greenCount = useMemo(() => APEX_CSV.filter(c => rag(c) === "green").length, []);
+  const amberCount = useMemo(() => APEX_CSV.filter(c => rag(c) === "amber").length, []);
+  const redCount   = useMemo(() => APEX_CSV.filter(c => rag(c) === "red").length, []);
+  const avgScore   = useMemo(() => {
+    const total = APEX_CSV.reduce((s, c) => s + score(c), 0);
+    return (total / APEX_CSV.length).toFixed(2);
+  }, []);
+  const improvePct = useMemo(() => (((amberCount + redCount) / APEX_CSV.length) * 100).toFixed(1), [amberCount, redCount]);
 
-  const areas = useMemo(() => Array.from(new Set(controls.map((control) => control.area))).sort(), [controls]);
-  const markerData = useMemo(
-    () => [
-      { label: "WHAT", value: controls.filter((control) => control.what).length, color: "#38CC92" },
-      { label: "WHO", value: controls.filter((control) => control.who).length, color: "#5E9BE9" },
-      { label: "WHEN", value: controls.filter((control) => control.when).length, color: "#E965B1" },
-      { label: "HOW", value: controls.filter((control) => control.how).length, color: "#9D82EA" },
-      { label: "WHERE", value: controls.filter((control) => control.where).length, color: "#FFC53A" },
-      { label: "WHY", value: controls.filter((control) => control.why).length, color: "#FF9738" },
-    ],
-    [controls],
-  );
-  const ragChartData = useMemo(
-    () => [
-      { name: "Green", value: greenCount, color: "#009A44" },
-      { name: "Amber", value: amberCount, color: "#EAAA00" },
-      { name: "Red", value: redCount, color: "#E5001B" },
-    ],
-    [amberCount, greenCount, redCount],
-  );
-  const processData = useMemo(
-    () =>
-      areas.map((area) => ({
-        area: area.length > 16 ? area.slice(0, 15) + "…" : area,
-        Green: controls.filter((control) => control.area === area && rag(control) === "green").length,
-        Amber: controls.filter((control) => control.area === area && rag(control) === "amber").length,
-        Red: controls.filter((control) => control.area === area && rag(control) === "red").length,
-      })),
-    [areas, controls],
-  );
+  const whoCount   = useMemo(() => APEX_CSV.filter(c => c.who).length, []);
+  const whatCount  = useMemo(() => APEX_CSV.filter(c => c.what).length, []);
+  const whereCount = useMemo(() => APEX_CSV.filter(c => c.where).length, []);
+  const howCount   = useMemo(() => APEX_CSV.filter(c => c.how).length, []);
+  const whenCount  = useMemo(() => APEX_CSV.filter(c => c.when).length, []);
+  const whyCount   = useMemo(() => APEX_CSV.filter(c => c.why).length, []);
 
+  const areas = useMemo(() => [...new Set(APEX_CSV.map(c => c.area))].sort(), []);
+  const processData = useMemo(() =>
+    areas.map(a => ({
+      area: a.length > 16 ? a.substring(0, 15) + "…" : a,
+      Green: APEX_CSV.filter(c => c.area === a && rag(c) === "green").length,
+      Amber: APEX_CSV.filter(c => c.area === a && rag(c) === "amber").length,
+      Red:   APEX_CSV.filter(c => c.area === a && rag(c) === "red").length,
+    })),
+  [areas]);
+
+  // Filtered + paginated table
   const filtered = useMemo(
-    () => (filter === "all" ? controls : controls.filter((control) => rag(control) === filter)),
-    [filter, controls],
+    () => filter === "all" ? APEX_CSV : APEX_CSV.filter(c => rag(c) === filter),
+    [filter]
   );
   const pageData = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const pages = Math.ceil(filtered.length / PAGE_SIZE);
-  const activeExample = EXAMPLES[exampleTab];
 
   const tooltipStyle = {
     backgroundColor: "#0C233C",
     border: "1px solid rgba(255,255,255,0.12)",
-    borderRadius: 10,
+    borderRadius: 8,
     color: "white",
     fontSize: 12,
   };
 
+  const markerData = [
+    { label: "WHAT", value: whatCount, color: "#34D399" },
+    { label: "WHO",  value: whoCount,  color: "#60A5FA" },
+    { label: "WHEN", value: whenCount, color: "#F472B6" },
+    { label: "HOW",  value: howCount,  color: "#A78BFA" },
+    { label: "WHERE",value: whereCount,color: "#FBBF24" },
+    { label: "WHY",  value: whyCount,  color: "#FB923C" },
+  ];
+
+  const ragChartData = [
+    { name: "Green", value: greenCount, color: "#009A44" },
+    { name: "Amber", value: amberCount, color: "#EAAA00" },
+    { name: "Red",   value: redCount,   color: "#E5001B" },
+  ];
+
+  const ex = EXAMPLES[exTab];
+
   return (
-    <TraceStandalonePage breadcrumb="Control Quality Analysis" maxWidth="1380px">
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#00338D] mb-4" />
-          <p className="text-[15px] font-medium text-[#7388A8]">Running 5W1H analysis…</p>
-        </div>
-      ) : controls.length === 0 ? (
-        <TraceLockedState
-          title="No Controls Available"
-          description="Upload policy documents to the Controls Library so TRACE can extract controls and run the 5W1H quality assessment."
-          action={
-            <button
-              onClick={() => navigate("/controls-library")}
-              className="rounded-[18px] bg-[#00338D] px-6 py-3 text-[15px] font-bold text-white"
-            >
-              Go to Controls Library
-            </button>
-          }
+    <div className="h-full overflow-auto bg-[#F0F2F7]">
+      {/* ── Hero ── */}
+      <section
+        className="relative overflow-hidden"
+        style={{ background: "#0C233C", padding: "52px 0 56px" }}
+      >
+        <div
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 460,
+            height: 460,
+            background: "radial-gradient(circle, rgba(114,19,234,0.3) 0%, transparent 70%)",
+            filter: "blur(80px)",
+            top: -140,
+            right: -80,
+          }}
         />
-      ) : (
-        <>
-          <TraceStatusRibbon
-            tone="purple"
-            title="5W1H Analysis Complete"
-            detail={`${controls.length.toLocaleString()} controls assessed across ${areas.length} process areas`}
-            action={<ActionButton>Export Full Report</ActionButton>}
-          />
-
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <TraceMetricCard
-              label="Total Controls Assessed"
-              value={controls.length.toLocaleString()}
-              sub={`across ${areas.length} process areas`}
-              accentColor="#7213EA"
-              badge="Full corpus"
-              badgeClassName="bg-[#F3F0FF] text-[#7213EA]"
-            />
-            <TraceMetricCard
-              label="Avg Quality Score"
-              value={
-                <span>
-                  {avgScore}
-                  <span className="ml-1 text-[24px] tracking-normal text-[#92A0B8]">/6</span>
-                </span>
-              }
-              sub="mean 5W1H elements present"
-              accentColor="#1E49E2"
-            >
-              <div className="h-2 rounded-full bg-[#E2E7EF]">
-                <div
-                  className="h-2 rounded-full bg-[linear-gradient(90deg,#E5001B_0%,#EAAA00_38%,#009A44_100%)]"
-                  style={{ width: `${(Number(avgScore) / 6) * 100}%` }}
-                />
-              </div>
-            </TraceMetricCard>
-            <TraceMetricCard
-              label="Requires Improvement"
-              value={`${improvePct}%`}
-              sub={`${(amberCount + redCount).toLocaleString()} controls (amber + red)`}
-              accentColor="#E5001B"
-              badge="vs 95% target"
-              badgeClassName="bg-[#FFF0F0] text-[#E5001B]"
-            />
-            <TraceMetricCard
-              label="Green — No Action"
-              value={greenCount.toLocaleString()}
-              sub="controls with ≤1 dimension missing"
-              accentColor="#009A44"
-              badge={`${((greenCount / controls.length) * 100).toFixed(1)}% of corpus`}
-              badgeClassName="bg-[#EDFBF5] text-[#009A44]"
-            />
+        <div
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 320,
+            height: 320,
+            background: "radial-gradient(circle, rgba(0,184,245,0.18) 0%, transparent 70%)",
+            filter: "blur(80px)",
+            bottom: -100,
+            left: "5%",
+          }}
+        />
+        <div className="relative max-w-[1100px] mx-auto px-8 md:px-12">
+          <button
+            onClick={() => navigate("/controls-diagnostics")}
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-white/45 hover:text-[#00B8F5] transition-colors mb-7"
+          >
+            <ArrowLeft size={16} />
+            Back to Diagnostics Hub
+          </button>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-4 h-0.5 rounded bg-[#00338D]" />
+            <span className="text-[11px] font-bold text-[#00338D] tracking-[2px] uppercase">Controls Design Diagnostics</span>
           </div>
+          <h1
+            className="font-bold text-white leading-tight mb-4"
+            style={{ fontSize: "clamp(32px, 5vw, 52px)", letterSpacing: "-2px" }}
+          >
+            Control Quality Analysis
+          </h1>
+          <p className="text-[16px] text-white/60 max-w-[640px] leading-[1.75] mb-6">
+            Assess control documentation quality using the{" "}
+            <strong className="text-white">5W1H framework</strong> — evaluating whether each
+            control clearly defines Who performs it, What action is taken, Where it occurs, How
+            it is executed, When it happens, and Why it is necessary.
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            {[
+              { label: "WHO",   color: "#60A5FA" },
+              { label: "WHAT",  color: "#34D399" },
+              { label: "WHERE", color: "#FBBF24" },
+              { label: "HOW",   color: "#A78BFA" },
+              { label: "WHEN",  color: "#F472B6" },
+              { label: "WHY",   color: "#FB923C" },
+            ].map(({ label, color }) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1.5 text-[12px] font-bold px-3.5 py-1.5 rounded-full text-white border"
+                style={{ background:"rgba(255,255,255,0.08)", borderColor:"rgba(255,255,255,0.12)" }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
 
-          <div className="grid gap-5 xl:grid-cols-3">
-            <TracePanel
-              title="RAG Distribution"
-              subtitle={`Quality rating across all ${controls.length.toLocaleString()} controls`}
-            >
-              <div className="relative">
-                <ResponsiveContainer width="100%" height={280}>
-                  <PieChart>
-                    <Pie data={ragChartData} dataKey="value" innerRadius={78} outerRadius={112} paddingAngle={3}>
-                      {ragChartData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={tooltipStyle} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-[28px] font-bold tracking-[-0.04em] text-[#0C233C]">{controls.length.toLocaleString()}</div>
-                  <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#7E91AE]">Controls</div>
+      <main className="max-w-[1200px] mx-auto px-8 md:px-12 py-12 pb-24">
+
+        {/* ── Locked ── */}
+        {isLocked && (
+          <div className="bg-white rounded-2xl border-2 border-dashed border-[#E2E6EF] p-12 text-center mb-12">
+            <Lock size={40} className="text-[#8492A6] mx-auto mb-4" />
+            <h3 className="font-bold text-[#0C233C] text-[20px] mb-2">Diagnostics Not Yet Run</h3>
+            <p className="text-[14px] text-[#8492A6] mb-6">Please run the Controls Design Diagnostics before viewing this analysis.</p>
+            <button onClick={() => navigate("/controls-diagnostics")} className="inline-flex items-center gap-2 font-bold text-[14px] text-white bg-[#00338D] px-6 py-3 rounded-xl">
+              Go to Diagnostics Hub →
+            </button>
+          </div>
+        )}
+
+        {/* ── Results ── */}
+        {!isLocked && (
+          <>
+            {/* Analysis Banner */}
+            <div className="rounded-2xl px-7 py-5 flex items-center justify-between gap-4 flex-wrap mb-7"
+              style={{ background:"linear-gradient(135deg, #4a0ea8 0%, #7213EA 100%)" }}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-white/15 rounded-lg flex items-center justify-center">
+                  <CheckCircle size={18} className="text-white" />
+                </div>
+                <div>
+                  <div className="font-bold text-white text-[15px]">5W1H Analysis Complete</div>
+                  <div className="text-[13px] text-white/65 mt-0.5">
+                    {APEX_CSV.length.toLocaleString()} controls assessed across {areas.length} process areas
+                  </div>
                 </div>
               </div>
-              <div className="mt-2 space-y-2.5">
-                {ragChartData.map((entry) => (
-                  <div key={entry.name} className="flex items-center justify-between text-[15px]">
-                    <div className="flex items-center gap-2.5 text-[#4D6485]">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: entry.color }} />
-                      {entry.name} {entry.name === "Green" ? "(0–1 missing)" : entry.name === "Amber" ? "(2 missing)" : "(3+ missing)"}
-                    </div>
-                    <span className="font-bold text-[#0C233C]">{entry.value.toLocaleString()}</span>
+              <button className="inline-flex items-center gap-2 text-[13px] font-semibold text-white bg-white/15 border border-white/25 rounded-lg px-4 py-2 hover:bg-white/25 transition-colors">
+                <Download size={14} />
+                Export Full Report
+              </button>
+            </div>
+
+            {/* KPIs */}
+            <div className="mb-3">
+              <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-1">Key Metrics</div>
+              <h2 className="font-bold text-[#0C233C] text-[20px] tracking-tight pb-4 border-b-2 border-[#E2E6EF]">Quality Overview</h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-9 mt-5">
+              <KpiCard
+                label="Total Controls Assessed"
+                value={APEX_CSV.length.toLocaleString()}
+                sub={`across ${areas.length} process areas`}
+                badge="Full corpus"
+                badgeClass="bg-[#F3F0FF] text-[#7213EA]"
+                accentColor="#7213EA"
+              />
+              <KpiCard
+                label="Avg Quality Score"
+                value={<span>{avgScore}<span className="text-[18px] tracking-normal text-[#8492A6]">/6</span></span>}
+                sub="mean 5W1H elements present"
+                badge=""
+                badgeClass=""
+                accentColor="#1E49E2"
+                scoreBar={parseFloat(avgScore) / 6 * 100}
+              />
+              <KpiCard
+                label="Requires Improvement"
+                value={`${improvePct}%`}
+                sub={`${(amberCount + redCount).toLocaleString()} controls (amber + red)`}
+                badge="↑ vs 95% target"
+                badgeClass="bg-[#FFF0F0] text-[#E5001B]"
+                accentColor="#E5001B"
+              />
+              <KpiCard
+                label="Green — No Action"
+                value={greenCount.toLocaleString()}
+                sub="controls with ≤1 dimension missing"
+                badge={`${((greenCount / APEX_CSV.length) * 100).toFixed(1)}% of corpus`}
+                badgeClass="bg-[#EDFBF5] text-[#009A44]"
+                accentColor="#009A44"
+              />
+            </div>
+
+            {/* Charts */}
+            <div className="mb-3">
+              <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-1">Distribution</div>
+              <h2 className="font-bold text-[#0C233C] text-[20px] tracking-tight pb-4 border-b-2 border-[#E2E6EF]">5W1H Quality Charts</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-9 mt-5">
+
+              {/* RAG Donut */}
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                <div className="font-bold text-[#0C233C] text-[17px] mb-1">RAG Distribution</div>
+                <div className="text-[13px] text-[#8492A6] mb-4">Quality rating across all {APEX_CSV.length.toLocaleString()} controls</div>
+                <div className="relative h-[180px]">
+                  <ResponsiveContainer width="100%" height={180}>
+                    <PieChart>
+                      <Pie data={ragChartData} dataKey="value" innerRadius={60} outerRadius={82} paddingAngle={2}>
+                        {ragChartData.map((d, i) => <Cell key={i} fill={d.color} />)}
+                      </Pie>
+                      <Tooltip contentStyle={tooltipStyle} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
+                    <div className="font-bold text-[22px] text-[#0C233C] tracking-tight leading-none">{APEX_CSV.length.toLocaleString()}</div>
+                    <div className="text-[10px] text-[#8492A6] font-semibold uppercase tracking-wide mt-0.5">controls</div>
                   </div>
-                ))}
+                </div>
+                <div className="flex flex-col gap-2 mt-3">
+                  {ragChartData.map(d => (
+                    <div key={d.name} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
+                        <span className="text-[12px] text-[#5A6478]">
+                          {d.name} {d.name === "Green" ? "(0–1 missing)" : d.name === "Amber" ? "(2 missing)" : "(3+ missing)"}
+                        </span>
+                      </div>
+                      <span className="text-[12px] font-bold text-[#0C233C]">{d.value.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </TracePanel>
 
-            <TracePanel title="5W1H Element Prevalence" subtitle="Controls with each element present">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={markerData} layout="vertical" margin={{ left: 8, right: 18 }}>
-                  <XAxis type="number" domain={[0, controls.length]} tick={{ fontSize: 12, fill: "#7388A8" }} />
-                  <YAxis type="category" dataKey="label" tick={{ fontSize: 14, fill: "#0C233C", fontWeight: 700 }} width={64} />
-                  <Tooltip
-                    contentStyle={tooltipStyle}
-                    formatter={(value: number) => [`${value.toLocaleString()} controls (${Math.round((value / controls.length) * 100)}%)`]}
-                  />
-                  <Bar dataKey="value" radius={[0, 7, 7, 0]} barSize={32}>
-                    {markerData.map((entry) => (
-                      <Cell key={entry.label} fill={entry.color} />
+              {/* 5W1H Marker bar */}
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                <div className="font-bold text-[#0C233C] text-[17px] mb-1">5W1H Element Prevalence</div>
+                <div className="text-[13px] text-[#8492A6] mb-4">Controls with each element present</div>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={markerData} layout="vertical" margin={{ left: 10, right: 20 }}>
+                    <XAxis type="number" domain={[0, APEX_CSV.length]} tick={{ fontSize: 11, fill: "#8492A6" }} />
+                    <YAxis type="category" dataKey="label" tick={{ fontSize: 12, fontWeight: 700, fill: "#2D3748" }} width={45} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [`${v.toLocaleString()} controls (${Math.round(v / APEX_CSV.length * 100)}%)`]} />
+                    <Bar dataKey="value" radius={[0,4,4,0]} barSize={26}>
+                      {markerData.map((d, i) => <Cell key={i} fill={d.color} />)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* RAG by Process Area */}
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                <div className="font-bold text-[#0C233C] text-[17px] mb-1">Quality RAG by Process Area</div>
+                <div className="text-[13px] text-[#8492A6] mb-4">Green / Amber / Red per area</div>
+                <ResponsiveContainer width="100%" height={320}>
+                  <BarChart data={processData} layout="vertical" margin={{ left: 10, right: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E6EF" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: "#8492A6" }} />
+                    <YAxis type="category" dataKey="area" tick={{ fontSize: 10, fill: "#2D3748" }} width={75} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar dataKey="Green" stackId="a" fill="#009A44" />
+                    <Bar dataKey="Amber" stackId="a" fill="#EAAA00" />
+                    <Bar dataKey="Red"   stackId="a" fill="#E5001B" radius={[0,4,4,0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Example Controls (collapsible) */}
+            <div className="mb-7" id="sec-examples">
+              <button
+                className="w-full flex items-center justify-between pb-4 border-b-2 border-[#E2E6EF] mb-5"
+                onClick={() => setExamplesOpen(o => !o)}
+              >
+                <div className="text-left">
+                  <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-1">5W1H Annotation</div>
+                  <div className="font-bold text-[#0C233C] text-[20px] tracking-tight">Example Control Assessments</div>
+                </div>
+                {examplesOpen
+                  ? <ChevronUp size={22} className="text-[#8492A6]" />
+                  : <ChevronDown size={22} className="text-[#8492A6]" />
+                }
+              </button>
+              {examplesOpen && (
+                <>
+                  <div className="flex gap-1 bg-[#F0F2F7] rounded-xl p-1 w-fit mb-4">
+                    {(["green","amber","red"] as ExampleTab[]).map(t => (
+                      <button
+                        key={t}
+                        onClick={() => setExTab(t)}
+                        className={`text-[13px] font-semibold rounded-lg px-4 py-2 transition-all flex items-center gap-1.5 ${
+                          exTab === t ? "bg-white text-[#0C233C] shadow-sm" : "text-[#8492A6] hover:text-[#0C233C]"
+                        }`}
+                      >
+                        <span className="w-2 h-2 rounded-full" style={{ background: t === "green" ? "#009A44" : t === "amber" ? "#EAAA00" : "#E5001B" }} />
+                        {t === "green" ? "Green — 6/6" : t === "amber" ? "Amber — 4/6" : "Red — 2/6"}
+                      </button>
                     ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </TracePanel>
+                  </div>
 
-            <TracePanel title="Quality RAG by Process Area" subtitle="Green / Amber / Red per area">
-              <ResponsiveContainer width="100%" height={360}>
-                <BarChart data={processData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E3EAF3" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 12, fill: "#7388A8" }} />
-                  <YAxis type="category" dataKey="area" tick={{ fontSize: 12, fill: "#0C233C" }} width={96} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="Green" stackId="a" fill="#009A44" />
-                  <Bar dataKey="Amber" stackId="a" fill="#EAAA00" />
-                  <Bar dataKey="Red" stackId="a" fill="#E5001B" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </TracePanel>
-          </div>
+                  <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-7 grid grid-cols-1 md:grid-cols-2 gap-7">
+                    {/* Text side */}
+                    <div>
+                      <div className="text-[14px] font-bold text-[#8492A6] uppercase tracking-wider mb-3">
+                        Control Text ({ex.id})
+                      </div>
+                      <p className="text-[15px] text-[#0C233C] leading-[1.8] italic">{ex.text}</p>
+                      <div className="flex items-center gap-3 mt-4 font-bold text-[14px]">
+                        <span className="w-3 h-3 rounded-full" style={{ background: ex.ragColor }} />
+                        Score: <strong>{ex.score} / 6</strong>
+                        &nbsp;·&nbsp;
+                        <span style={{ color: ex.ragColor }}>{ex.ragLabel}</span>
+                      </div>
+                    </div>
+                    {/* Breakdown side */}
+                    <div>
+                      <div className="text-[14px] font-bold text-[#8492A6] uppercase tracking-wider mb-3">
+                        5W1H Assessment
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        {ex.dims.map(d => (
+                          <div
+                            key={d.dim}
+                            className={`flex items-start gap-3 px-3.5 py-2.5 rounded-xl ${
+                              d.present ? "bg-[#EDFBF5]" : "bg-[#FFF5F5]"
+                            }`}
+                          >
+                            <span className={`text-[11px] font-bold uppercase tracking-wider w-10 flex-shrink-0 mt-0.5 ${d.dimClass}`}>{d.dim}</span>
+                            <span className="text-[13px] text-[#3D4A5C] flex-1">{d.text}</span>
+                            <span className={`text-[11px] font-bold flex-shrink-0 ${d.present ? "text-[#009A44]" : "text-[#E5001B]"}`}>
+                              {d.present ? "✓ Present" : "✗ Missing"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
 
-          <section>
-            <button
-              onClick={() => setExamplesOpen((open) => !open)}
-              className="flex w-full items-start justify-between gap-4 border-b border-[#DCE3EE] pb-5 text-left"
-            >
-              <TraceSectionHeading eyebrow="5W1H annotation" title="Example Control Assessments" />
-              <span className="mt-3 text-[#92A0B8]">{examplesOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}</span>
-            </button>
+            {/* Table */}
+            <div>
+              <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-2">Control Detail</div>
+              <h2 className="font-bold text-[#0C233C] text-[20px] tracking-tight mb-4">5W1H Scores by Control</h2>
 
-            {examplesOpen ? (
-              <div className="mt-6 space-y-5">
-                <div className="flex flex-wrap gap-3">
-                  {([
-                    { key: "green", label: "Green — 6/6", dot: "#009A44" },
-                    { key: "amber", label: "Amber — 4/6", dot: "#EAAA00" },
-                    { key: "red", label: "Red — 2/6", dot: "#E5001B" },
-                  ] as { key: ExampleTab; label: string; dot: string }[]).map((item) => (
+              <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+                <div className="flex gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { key: "all",   label: `All (${APEX_CSV.length.toLocaleString()})`, cls: "bg-[#00338D] text-white border-[#00338D]" },
+                      { key: "red",   label: `Red (${redCount.toLocaleString()})`,         cls: "bg-[#E5001B] text-white border-[#E5001B]" },
+                      { key: "amber", label: `Amber (${amberCount.toLocaleString()})`,     cls: "bg-[#EAAA00] text-white border-[#EAAA00]" },
+                      { key: "green", label: `Green (${greenCount.toLocaleString()})`,     cls: "bg-[#009A44] text-white border-[#009A44]" },
+                    ] as { key: FilterType; label: string; cls: string }[]
+                  ).map(({ key, label, cls }) => (
                     <button
-                      key={item.key}
-                      onClick={() => setExampleTab(item.key)}
-                      className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-bold ${
-                        exampleTab === item.key
-                          ? "bg-white text-[#0C233C] shadow-[0_14px_34px_-26px_rgba(12,35,60,0.35)]"
-                          : "text-[#7E91AE]"
+                      key={key}
+                      onClick={() => { setFilter(key); setPage(0); }}
+                      className={`text-[12px] font-semibold px-3.5 py-1.5 rounded-full border-[1.5px] transition-all ${
+                        filter === key ? cls : "bg-white text-[#8492A6] border-[#E2E6EF] hover:border-[#00338D] hover:text-[#00338D]"
                       }`}
                     >
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.dot }} />
-                      {item.label}
+                      {label}
                     </button>
                   ))}
                 </div>
+                <button className="inline-flex items-center gap-2 text-[13px] font-semibold text-white bg-[#00338D] rounded-lg px-4 py-2 hover:bg-[#1E49E2] transition-colors">
+                  <Download size={14} />
+                  Export CSV
+                </button>
+              </div>
 
-                <div className="grid gap-6 rounded-[24px] border border-[#DCE3EE] bg-white p-7 shadow-[0_18px_42px_-34px_rgba(12,35,60,0.24)] xl:grid-cols-[1.05fr_1fr]">
-                  <div>
-                    <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.14em] text-[#7E91AE]">
-                      Control Text ({activeExample.id})
-                    </p>
-                    <div className="text-[18px] leading-[2.1] text-[#0C233C]">{activeExample.text}</div>
-                    <div className="mt-8 flex flex-wrap items-center gap-4 text-[16px] font-bold">
-                      <span className="flex items-center gap-2">
-                        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: activeExample.ragColor }} />
-                        Score: {activeExample.score} / 6
-                      </span>
-                      <span style={{ color: activeExample.ragColor }}>{activeExample.ragLabel}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.14em] text-[#7E91AE]">5W1H Assessment</p>
-                    <div className="space-y-3">
-                      {activeExample.dims.map((item) => (
-                        <div
-                          key={item.dim}
-                          className={`flex items-start gap-4 rounded-[18px] px-5 py-4 ${item.present ? "bg-[#EAF8F1]" : "bg-[#FFF4F5]"}`}
-                        >
-                          <span className={`w-12 shrink-0 text-[13px] font-bold uppercase tracking-[0.12em] ${item.dimClassName}`}>
-                            {item.dim}
-                          </span>
-                          <span className="flex-1 text-[15px] leading-7 text-[#3E5370]">{item.text}</span>
-                          <span className={`shrink-0 text-[13px] font-bold ${item.present ? "text-[#009A44]" : "text-[#E5001B]"}`}>
-                            {item.present ? "Present" : "Missing"}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse" style={{ minWidth: 860 }}>
+                    <thead>
+                      <tr className="bg-[#F7F9FC] border-b border-[#E2E6EF]">
+                        {["Control ID","Control Text","Process Area"].map(h => (
+                          <th key={h} className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left whitespace-nowrap">{h}</th>
+                        ))}
+                        {["WHO","WHAT","WHERE","HOW","WHEN","WHY"].map(h => (
+                          <th key={h} className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-3 py-3 text-center">{h}</th>
+                        ))}
+                        <th className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-3 py-3 text-center">Score</th>
+                        <th className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left">RAG</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageData.map((c) => {
+                        const s = score(c);
+                        const r = rag(c);
+                        const chipCls = r === "green" ? "bg-[#EDFBF5] text-[#009A44]" : r === "amber" ? "bg-[#FFFBEB] text-[#92600A]" : "bg-[#FFF0F0] text-[#E5001B]";
+                        const pillCls = RAG_STYLES[r].pill;
+                        const trunc = c.text.length > 100 ? c.text.substring(0, 100) + "…" : c.text;
+                        return (
+                          <tr key={c.id} className="border-b border-[#E2E6EF] hover:bg-[#FAFBFD] transition-colors last:border-0">
+                            <td className="px-4 py-3 font-bold text-[12px] whitespace-nowrap">
+                              <button
+                                onClick={() => navigate(`/control-360/${c.id}`)}
+                                className="text-[#00338D] hover:text-[#1E49E2] hover:underline cursor-pointer"
+                              >
+                                {c.id}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3 text-[13px] text-[#3D4A5C] max-w-[280px] leading-snug">{trunc}</td>
+                            <td className="px-4 py-3 text-[12px] text-[#3D4A5C] whitespace-nowrap">{c.area}</td>
+                            <td className="px-3 py-3 text-center"><DimCheck present={c.who} /></td>
+                            <td className="px-3 py-3 text-center"><DimCheck present={c.what} /></td>
+                            <td className="px-3 py-3 text-center"><DimCheck present={c.where} /></td>
+                            <td className="px-3 py-3 text-center"><DimCheck present={c.how} /></td>
+                            <td className="px-3 py-3 text-center"><DimCheck present={c.when} /></td>
+                            <td className="px-3 py-3 text-center"><DimCheck present={c.why} /></td>
+                            <td className="px-3 py-3 text-center">
+                              <span className={`inline-flex items-center justify-center font-bold text-[13px] w-[34px] h-[28px] rounded-lg ${chipCls}`}>
+                                {s}/6
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${pillCls} before:content-[''] before:w-[7px] before:h-[7px] before:rounded-full before:bg-current`}>
+                                {r.charAt(0).toUpperCase() + r.slice(1)}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            ) : null}
-          </section>
 
-          <TraceSectionHeading
-            eyebrow="Control detail"
-            title="5W1H Scores by Control"
-            action={<ActionButton>Export CSV</ActionButton>}
-          />
+              <p className="text-[12px] text-[#8492A6] mt-3">
+                Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} of {filtered.length.toLocaleString()} controls
+              </p>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {([
-              { key: "all", label: `All (${controls.length.toLocaleString()})`, activeClass: "bg-[#00338D] text-white" },
-              { key: "red", label: `Red (${redCount.toLocaleString()})`, activeClass: "bg-[#FFF0F0] text-[#E5001B]" },
-              { key: "amber", label: `Amber (${amberCount.toLocaleString()})`, activeClass: "bg-[#FFF8E7] text-[#92600A]" },
-              { key: "green", label: `Green (${greenCount.toLocaleString()})`, activeClass: "bg-[#EDFBF5] text-[#009A44]" },
-            ] as { key: FilterType; label: string; activeClass: string }[]).map((item) => (
-              <button
-                key={item.key}
-                onClick={() => {
-                  setFilter(item.key);
-                  setPage(0);
-                }}
-                className={`rounded-full px-4 py-3 text-[15px] font-bold ${
-                  filter === item.key ? item.activeClass : "border border-[#DCE3EE] bg-white text-[#7E91AE]"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="overflow-hidden rounded-[24px] border border-[#DCE3EE] bg-white shadow-[0_18px_42px_-34px_rgba(12,35,60,0.24)]">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1240px] border-collapse">
-                <thead>
-                  <tr className="border-b border-[#DCE3EE] bg-[#F6F9FC]">
-                    {["Control ID", "Control Text", "Process Area"].map((heading) => (
-                      <th key={heading} className="px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">
-                        {heading}
-                      </th>
-                    ))}
-                    {["WHO", "WHAT", "WHERE", "HOW", "WHEN", "WHY"].map((heading) => (
-                      <th key={heading} className="px-3 py-4 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">
-                        {heading}
-                      </th>
-                    ))}
-                    <th className="px-4 py-4 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">Score</th>
-                    <th className="px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">RAG</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageData.map((control) => {
-                    const controlScore = score(control);
-                    const controlRag = rag(control);
-                    const truncatedText = control.text.length > 108 ? control.text.slice(0, 108) + "…" : control.text;
-
-                    return (
-                      <tr key={control.id} className="border-b border-[#E7EDF4] align-top last:border-0 hover:bg-[#FAFCFE]">
-                        <td className="px-5 py-4 text-[14px] font-bold">
-                          <button
-                            onClick={() => navigate(`/control-360/${control.id}`)}
-                            className="text-[#00338D] hover:text-[#1E49E2] hover:underline"
-                          >
-                            {control.id}
-                          </button>
-                        </td>
-                        <td className="px-5 py-4 text-[15px] leading-7 text-[#344A67]">{truncatedText}</td>
-                        <td className="px-5 py-4 text-[15px] text-[#344A67]">{control.area}</td>
-                        <td className="px-3 py-4 text-center"><DimCheck present={control.who} /></td>
-                        <td className="px-3 py-4 text-center"><DimCheck present={control.what} /></td>
-                        <td className="px-3 py-4 text-center"><DimCheck present={control.where} /></td>
-                        <td className="px-3 py-4 text-center"><DimCheck present={control.how} /></td>
-                        <td className="px-3 py-4 text-center"><DimCheck present={control.when} /></td>
-                        <td className="px-3 py-4 text-center"><DimCheck present={control.why} /></td>
-                        <td className="px-4 py-4 text-center">
-                          <span className={`inline-flex rounded-full px-3 py-1 text-[13px] font-bold ${RAG_BADGE_CLASS[controlRag]}`}>
-                            {controlScore}/6
-                          </span>
-                        </td>
-                        <td className="px-5 py-4">
-                          <span className={`inline-flex rounded-full px-3.5 py-1.5 text-[13px] font-bold capitalize ${RAG_BADGE_CLASS[controlRag]}`}>
-                            {controlRag}
-                          </span>
-                        </td>
-                      </tr>
-                    );
+              {/* Pagination */}
+              {pages > 1 && (
+                <div className="flex items-center gap-2 mt-2.5 flex-wrap">
+                  <button
+                    className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border-[1.5px] border-[#E2E6EF] bg-white text-[#8492A6] hover:border-[#00338D] hover:text-[#00338D] disabled:opacity-40"
+                    onClick={() => setPage(p => Math.max(0, p - 1))}
+                    disabled={page === 0}
+                  >← Prev</button>
+                  {Array.from({ length: pages }, (_, i) => {
+                    if (i === 0 || i === pages - 1 || Math.abs(i - page) <= 2) {
+                      return (
+                        <button
+                          key={i}
+                          onClick={() => setPage(i)}
+                          className={`text-[12px] font-semibold px-3 py-1.5 rounded-lg border-[1.5px] transition-colors ${
+                            i === page ? "bg-[#00338D] text-white border-[#00338D]" : "bg-white text-[#8492A6] border-[#E2E6EF] hover:border-[#00338D] hover:text-[#00338D]"
+                          }`}
+                        >{i + 1}</button>
+                      );
+                    }
+                    if (Math.abs(i - page) === 3) return <span key={i} className="text-[#8492A6] px-1">…</span>;
+                    return null;
                   })}
-                </tbody>
-              </table>
+                  <button
+                    className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border-[1.5px] border-[#E2E6EF] bg-white text-[#8492A6] hover:border-[#00338D] hover:text-[#00338D] disabled:opacity-40"
+                    onClick={() => setPage(p => Math.min(pages - 1, p + 1))}
+                    disabled={page >= pages - 1}
+                  >Next →</button>
+                </div>
+              )}
             </div>
-          </div>
-
-          <p className="text-[14px] text-[#7388A8]">
-            Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} of {filtered.length.toLocaleString()} controls
-          </p>
-
-          {pages > 1 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
-                disabled={page === 0}
-                className="rounded-full border border-[#DCE3EE] bg-white px-4 py-2 text-[13px] font-bold text-[#7388A8] disabled:opacity-40"
-              >
-                Prev
-              </button>
-              {Array.from({ length: pages }, (_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setPage(index)}
-                  className={`rounded-full px-3.5 py-2 text-[13px] font-bold ${
-                    index === page ? "bg-[#00338D] text-white" : "border border-[#DCE3EE] bg-white text-[#7388A8]"
-                  }`}
-                >
-                  {index + 1}
-                </button>
-              ))}
-              <button
-                onClick={() => setPage((current) => Math.min(pages - 1, current + 1))}
-                disabled={page >= pages - 1}
-                className="rounded-full border border-[#DCE3EE] bg-white px-4 py-2 text-[13px] font-bold text-[#7388A8] disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          ) : null}
-        </>
-      )}
-    </TraceStandalonePage>
+          </>
+        )}
+      </main>
+      <Footer />
+    </div>
   );
 }

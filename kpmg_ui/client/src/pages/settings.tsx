@@ -10,7 +10,6 @@ function readHiddenPages(): string[] {
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import HeroSection from "@/components/HeroSection";
-import TracePageBody from "@/components/TracePageBody";
 import ContextFileUpload from "@/components/ContextFileUpload";
 import {
   Select,
@@ -327,7 +326,9 @@ export default function SettingsPage() {
   return (
     <div className="h-full flex flex-col">
       <HeroSection title="Settings" subtitle="Configure AI models and application preferences" icon={Network} />
-      <TracePageBody width="narrow" contentClassName="space-y-8">
+      <div className="flex-1 overflow-auto">
+      <div className="max-w-4xl mx-auto p-8">
+        <div className="space-y-8">
           <Card>
             <CardHeader>
               <CardTitle>LLM Model</CardTitle>
@@ -509,7 +510,9 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
-      </TracePageBody>
+        </div>
+      </div>
+      </div>
     </div>
   );
 }

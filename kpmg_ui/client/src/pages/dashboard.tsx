@@ -31,7 +31,6 @@ import {
 import { Button } from "@/components/ui/button";
 import HeroSection from "@/components/HeroSection";
 import KpiCard from "@/components/KpiCard";
-import TracePageBody from "@/components/TracePageBody";
 import {
   CHART_TOOLTIP_STYLE,
   CHART_TOOLTIP_ITEM_STYLE,
@@ -171,18 +170,19 @@ export default function DashboardPage() {
         }
       />
 
-      <TracePageBody width="wide" contentClassName="space-y-6">
-          <section className="dashboard-band trace-summary-band rounded-[24px]">
+      <div className="flex-1 overflow-auto p-6">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <section className="dashboard-band rounded-2xl p-4">
             <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="kpmg-section-label !text-[#ACEAFF]">Portfolio status</p>
-                <h2 className="mt-1 text-xl font-bold text-white">Selected library metrics</h2>
+                <p className="kpmg-section-label">Portfolio status</p>
+                <h2 className="mt-1 text-lg font-bold text-[#0C233C]">Selected library metrics</h2>
               </div>
-              <p className="max-w-[420px] text-[12px] leading-5 text-[#DCE7FA]">
+              <p className="text-[12px] text-slate-500">
                 Live counts across the regulatory, controls, and domain reference layers.
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {loading ? (
                 Array.from({ length: 6 }).map((_, index) => (
                   <div key={index} className="dashboard-panel rounded-2xl border bg-card p-4 animate-pulse">
@@ -248,7 +248,7 @@ export default function DashboardPage() {
                   <h3 className="text-sm font-semibold font-display">Domain Coverage</h3>
                   <span className="ml-auto text-[11px] text-muted-foreground">Regulations vs controls</span>
                 </div>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={barChartData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
                     <CartesianGrid {...GRID_STYLE} />
                     <XAxis
@@ -282,7 +282,7 @@ export default function DashboardPage() {
                   <Layers className="h-4 w-4 text-[var(--kpmg-blue)]" />
                   <h3 className="text-sm font-semibold font-display">Obligation Distribution</h3>
                 </div>
-                <ResponsiveContainer width="100%" height={230}>
+                <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
                     <Pie
                       data={pieData}
@@ -526,7 +526,8 @@ export default function DashboardPage() {
               </button>
             ))}
           </section>
-      </TracePageBody>
+        </div>
+      </div>
     </div>
   );
 }

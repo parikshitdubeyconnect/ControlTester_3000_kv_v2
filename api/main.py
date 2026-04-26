@@ -30,7 +30,6 @@ from utils.test_script_parser import parse_test_script, validate_controls
 from utils.evidence_validator import validate_evidence_file
 from utils.audit_analyzer import analyze_all_controls, generate_overall_summary
 from utils.workpaper_filler import fill_workpaper_template
-from utils.llm_factory import resolve_llm_model_name
 
 # utils imports
 from utils.llm_chain import build_knowledge_base, assess_evidence_with_kb, generate_executive_summary
@@ -2494,12 +2493,10 @@ async def controls_remap_obligations():
     summary="Return all raw extracted controls across all documents, with source filename injected",
 )
 async def controls_get_all():
-    store = MongoControlsStore()
-    if not store.is_connected:
-        logger.warning("Controls all-controls: MongoDB unavailable, returning empty list")
-        return JSONResponse({"success": False, "controls": [], "total": 0, "error": "MongoDB unavailable — start MongoDB or check MONGODB_URI env var"})
     try:
+        store = MongoControlsStore()
         controls = store.all_controls()
+        # Strip internal-only keys before sending to client
         for c in controls:
             c.pop("_document_id", None)
         return JSONResponse({"success": True, "controls": controls, "total": len(controls)})
@@ -2758,7 +2755,6 @@ async def audit_start(
     Parses the test script and returns evidence checklist.
     """
     rid = _req_id()
-    selected_model = resolve_llm_model_name(selected_model)
     logger.info(f"[{rid}] POST /audit/start - model={selected_model}, file={test_script.filename}")
     
     # Cleanup expired sessions

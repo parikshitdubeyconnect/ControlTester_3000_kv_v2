@@ -1,157 +1,217 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import Footer from "@/components/Footer";
 import {
-  ArrowRight,
-  CheckCircle2,
-  Copy,
-  FileText,
-  Layers,
-  LineChart,
-  Loader2,
   Play,
-  Search,
-  ShieldCheck,
+  CheckCircle,
+  FileText,
   Upload,
+  ChevronDown,
+  ArrowLeft,
+  Loader2,
 } from "lucide-react";
-import TraceStandalonePage from "@/components/TraceStandalonePage";
-import {
-  TraceSectionHeading,
-  TraceStatusRibbon,
-} from "@/components/TraceAnalysisPrimitives";
 
+// ─── Types ──────────────────────────────────────────────────────────────────
 type RunState = "idle" | "running" | "done";
 
-function InputCard({
+// ─── Sub-components ──────────────────────────────────────────────────────────
+
+function StepCard({
+  number,
+  title,
+  desc,
+  color,
+}: {
+  number: number;
+  title: string;
+  desc: string;
+  color: string;
+}) {
+  return (
+    <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-6 flex flex-col gap-3">
+      <div
+        className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+        style={{ background: color }}
+      >
+        {number}
+      </div>
+      <div className="font-bold text-[#0C233C] text-[15px]">{title}</div>
+      <p className="text-[13px] text-[#5A6478] leading-relaxed">{desc}</p>
+    </div>
+  );
+}
+
+function UploadCard({
+  id,
   title,
   fileType,
-  description,
+  desc,
   loadedFileName,
   loaded,
   onLoad,
-  icon,
-  accentColor,
-  buttonColor,
-  tintClassName,
+  iconBg,
+  iconColor,
 }: {
+  id: string;
   title: string;
   fileType: string;
-  description: string;
+  desc: string;
   loadedFileName: string;
   loaded: boolean;
   onLoad: () => void;
-  icon: React.ReactNode;
-  accentColor: string;
-  buttonColor?: string;
-  tintClassName: string;
+  iconBg: string;
+  iconColor: string;
 }) {
   return (
-    <section
-      className="rounded-[24px] border bg-white p-7 shadow-[0_20px_44px_-36px_rgba(12,35,60,0.26)]"
-      style={{ borderColor: loaded ? accentColor : "#DCE3EE", boxShadow: loaded ? `0 22px 52px -40px ${accentColor}55` : undefined }}
+    <div
+      className={`bg-white rounded-2xl p-6 flex flex-col gap-4 transition-all duration-200 ${
+        loaded
+          ? "border border-[#009A44] shadow-sm"
+          : "border-2 border-dashed border-[#E2E6EF] shadow-sm"
+      }`}
     >
-      <div className="flex items-start gap-4">
-        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] ${tintClassName}`}>
-          {icon}
+      <div className="flex items-center gap-4">
+        <div
+          className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+          style={{ background: iconBg }}
+        >
+          <FileText size={22} style={{ color: iconColor }} />
         </div>
-        <div className="min-w-0">
-          <p className="text-[20px] font-bold tracking-[-0.02em] text-[#0C233C]">{title}</p>
-          <p className="mt-1 text-[14px] text-[#7388A8]">{fileType}</p>
+        <div>
+          <div className="font-bold text-[#0C233C] text-[15px]">{title}</div>
+          <div className="text-[12px] text-[#8492A6] mt-0.5">{fileType}</div>
         </div>
       </div>
-      <p className="mt-6 text-[15px] leading-7 text-[#4D6485]">{description}</p>
-      {loaded ? (
-        <div className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#EDFBF5] px-3.5 py-1.5 text-[14px] font-bold text-[#009A44]">
-          <CheckCircle2 className="h-4 w-4" />
-          {loadedFileName}
-        </div>
-      ) : (
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <button
-            onClick={onLoad}
-            className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-bold text-white"
-            style={{ backgroundColor: buttonColor ?? accentColor }}
-          >
-            <Upload className="h-4 w-4" />
-            Choose file
-          </button>
-          <button
-            onClick={onLoad}
-            className="text-[14px] font-bold"
-            style={{ color: buttonColor ?? accentColor }}
-          >
-            Load sample data
-          </button>
-        </div>
-      )}
-    </section>
+      <p className="text-[13px] text-[#5A6478] leading-relaxed">{desc}</p>
+      <div className="flex items-center gap-3 flex-wrap">
+        {loaded ? (
+          <span className="flex items-center gap-2 text-[12px] font-semibold text-[#009A44]">
+            <CheckCircle size={14} />
+            {loadedFileName}
+          </span>
+        ) : (
+          <>
+            <button
+              onClick={onLoad}
+              className="inline-flex items-center gap-2 text-[13px] font-semibold rounded-lg px-4 py-2 transition-colors"
+              style={{ background: iconBg, color: iconColor }}
+            >
+              <Upload size={14} />
+              Choose File
+            </button>
+            <button
+              onClick={onLoad}
+              className="text-[12px] font-semibold text-[#098E7E] bg-transparent border-none p-0 cursor-pointer hover:underline"
+            >
+              or load sample data →
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
-function DiagnosticsCard({
+function ResultCard({
+  accent,
   title,
   value,
+  valueColor,
   subLabel,
   detail,
-  accentColor,
-  icon,
-  preview = false,
+  preview,
   onNavigate,
-  valueClassName,
+  dark,
 }: {
+  accent: string;
   title: string;
-  value: React.ReactNode;
+  value: string | React.ReactNode;
+  valueColor?: string;
   subLabel: string;
   detail: string;
-  accentColor: string;
-  icon: React.ReactNode;
   preview?: boolean;
   onNavigate?: () => void;
-  valueClassName?: string;
+  dark?: boolean;
 }) {
+  const bg = dark
+    ? "linear-gradient(135deg, #0C233C 0%, #1E49E2 100%)"
+    : "white";
+  const textColor = dark ? "white" : "#0C233C";
+  const subColor = dark ? "rgba(255,255,255,0.6)" : "#8492A6";
+  const detailColor = dark ? "rgba(255,255,255,0.55)" : "#8492A6";
+
   return (
-    <section className="relative overflow-hidden rounded-[24px] border border-[#DCE3EE] bg-white p-7 shadow-[0_20px_48px_-36px_rgba(12,35,60,0.28)]">
-      <div className="absolute inset-x-0 top-0 h-[4px]" style={{ backgroundColor: accentColor }} />
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[18px] font-bold tracking-[-0.02em] text-[#0C233C]">{title}</h3>
+    <div
+      className={`rounded-2xl border overflow-hidden shadow-sm flex flex-col gap-4 p-7 relative transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
+        dark ? "border-transparent" : "border-[#E2E6EF]"
+      } ${preview ? "opacity-85" : ""}`}
+      style={{ background: bg }}
+    >
+      {/* Accent bar */}
+      <div
+        className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl"
+        style={{ background: accent }}
+      />
+      <div className="flex items-start justify-between gap-3 mt-1">
+        <div className="font-bold text-[17px]" style={{ color: textColor }}>
+          {title}
         </div>
         {preview ? (
-          <span className="rounded-full border border-[#DCE3EE] bg-[#F3F6FA] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-[#8AA0BF]">
+          <span className="inline-flex items-center text-[10px] font-bold px-2 py-1 rounded-full bg-[#F0F2F7] text-[#8492A6] border border-[#E2E6EF] uppercase tracking-wide flex-shrink-0">
             Preview
           </span>
-        ) : (
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px]"
-            style={{ backgroundColor: `${accentColor}16`, color: accentColor }}
-          >
-            {icon}
-          </div>
-        )}
+        ) : dark ? (
+          onNavigate && (
+            <button
+              onClick={onNavigate}
+              className="text-[12px] font-semibold text-white/65 bg-white/10 border border-white/20 px-3 py-1 rounded-full hover:bg-white/20 transition-colors flex-shrink-0"
+            >
+              View Full Analysis →
+            </button>
+          )
+        ) : null}
       </div>
-      <div className={valueClassName ?? "mt-8 text-[52px] font-bold leading-none tracking-[-0.04em] text-[#0C233C]"}>{value}</div>
-      <p className="mt-3 text-[15px] text-[#7388A8]">{subLabel}</p>
-      <p className="mt-7 text-[15px] text-[#4D6485]">{detail}</p>
-      {!preview && onNavigate ? (
+      <div>
+        <div
+          className="font-bold text-[38px] leading-none tracking-tight"
+          style={{ color: valueColor || textColor }}
+        >
+          {value}
+        </div>
+        <div className="text-[13px] mt-1" style={{ color: subColor }}>
+          {subLabel}
+        </div>
+      </div>
+      <div className="text-[13px]" style={{ color: detailColor }}>
+        {detail}
+      </div>
+      {!dark && !preview && onNavigate && (
         <button
           onClick={onNavigate}
-          className="mt-8 inline-flex items-center gap-2 text-[16px] font-bold"
-          style={{ color: accentColor }}
+          className="inline-flex items-center gap-2 text-[14px] font-bold mt-auto transition-opacity hover:opacity-75"
+          style={{ color: valueColor || "#0C233C" }}
         >
           View Full Analysis
-          <ArrowRight className="h-4 w-4" />
+          <Play size={14} fill="currentColor" />
         </button>
-      ) : null}
-    </section>
+      )}
+    </div>
   );
 }
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function ControlsDiagnosticsPage() {
   const [, navigate] = useLocation();
+
   const [riskLoaded, setRiskLoaded] = useState(false);
   const [ctrlLoaded, setCtrlLoaded] = useState(false);
   const [runState, setRunState] = useState<RunState>("idle");
   const [showResults, setShowResults] = useState(false);
+  const [howOpen, setHowOpen] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(true);
 
+  // Load state from localStorage on mount
   useEffect(() => {
     if (localStorage.getItem("apex_diagnostics_run")) {
       setRiskLoaded(true);
@@ -170,11 +230,12 @@ export default function ControlsDiagnosticsPage() {
       setRunState("done");
       setShowResults(true);
       setTimeout(() => {
-        document.getElementById("diag-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 120);
+        document.getElementById("diag-results")?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
     }, 2200);
   }
 
+  // Read obligation count from localStorage or fallback
   const obsCount = (() => {
     try {
       const obs = JSON.parse(localStorage.getItem("apex_obligations_v1") || "[]");
@@ -185,177 +246,331 @@ export default function ControlsDiagnosticsPage() {
   })();
   const gapCount = Math.round(obsCount * 0.09) || 4;
 
-  const runButton =
-    runState === "done" ? (
-      <>
-        <CheckCircle2 className="h-5 w-5" />
-        All Diagnostics Complete
-      </>
-    ) : runState === "running" ? (
-      <>
-        <Loader2 className="h-5 w-5 animate-spin" />
-        Running diagnostics
-      </>
-    ) : (
-      <>
-        <Play className="h-5 w-5 fill-current" />
-        Run All Diagnostics
-      </>
-    );
-
   return (
-    <TraceStandalonePage breadcrumb="Controls Diagnostics" maxWidth="1380px">
-      <div className="grid gap-5 lg:grid-cols-2">
-        <InputCard
-          title="Risk Register"
-          fileType="CSV / XLSX"
-          description="Risk IDs, descriptions, risk ratings, process owners, and categories."
-          loadedFileName="risk_register_sample.csv loaded"
-          loaded={riskLoaded}
-          onLoad={() => setRiskLoaded(true)}
-          icon={<FileText className="h-5 w-5 text-[#1E49E2]" />}
-          accentColor="#009A44"
-          buttonColor="#1E49E2"
-          tintClassName="bg-[#EEF2FF]"
+    <div className="h-full overflow-auto bg-[#F0F2F7]">
+      {/* ── Hero ── */}
+      <section
+        className="relative overflow-hidden"
+        style={{ background: "#0C233C", padding: "52px 0 56px" }}
+      >
+        {/* Orbs */}
+        <div
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 460,
+            height: 460,
+            background: "radial-gradient(circle, rgba(114,19,234,0.3) 0%, transparent 70%)",
+            filter: "blur(80px)",
+            top: -140,
+            right: -80,
+          }}
         />
-        <InputCard
-          title="Controls Inventory with Verbatim"
-          fileType="CSV / XLSX"
-          description="Control IDs, control text, owner, type, linked risk IDs, and process area."
-          loadedFileName="controls_inventory_verbatim_sample.csv loaded"
-          loaded={ctrlLoaded}
-          onLoad={() => setCtrlLoaded(true)}
-          icon={<Layers className="h-5 w-5 text-[#7213EA]" />}
-          accentColor="#009A44"
-          buttonColor="#7213EA"
-          tintClassName="bg-[#F3F0FF]"
+        <div
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 320,
+            height: 320,
+            background: "radial-gradient(circle, rgba(0,184,245,0.18) 0%, transparent 70%)",
+            filter: "blur(80px)",
+            bottom: -100,
+            left: "5%",
+          }}
         />
-      </div>
+        <div className="relative max-w-[1100px] mx-auto px-8 md:px-12">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-4 h-0.5 rounded bg-[#00338D]" />
+            <span className="text-[11px] font-bold text-[#00338D] tracking-[2px] uppercase">
+              Controls Design Diagnostics
+            </span>
+          </div>
+          <h1
+            className="font-bold text-white leading-tight mb-4"
+            style={{ fontSize: "clamp(32px, 5vw, 52px)", letterSpacing: "-2px" }}
+          >
+            Controls Diagnostics
+          </h1>
+          <p className="text-[16px] text-white/60 max-w-[640px] leading-[1.75]">
+            Upload your GRC data once. APEX runs all four diagnostic analyses simultaneously —
+            Coverage, Quality, Duplicates, and Benchmarking — from a single dataset.
+          </p>
+        </div>
+      </section>
 
-      <section className="rounded-[26px] border border-[#DCE3EE] bg-white px-7 py-8 shadow-[0_20px_48px_-36px_rgba(12,35,60,0.26)]">
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="max-w-[720px]">
-            <h2 className="text-[26px] font-bold tracking-[-0.03em] text-[#0C233C]">Run All Diagnostics</h2>
-            <p className="mt-3 text-[16px] leading-8 text-[#7388A8]">
-              Triggers coverage, quality, duplicates, and benchmarking together. Results are saved into each analysis page after the run completes.
+      {/* ── Main ── */}
+      <main className="max-w-[1200px] mx-auto px-8 md:px-12 py-12 pb-24">
+
+        {/* ── How It Works (collapsible) ── */}
+        <div className="mb-9">
+          <button
+            className="w-full flex items-center justify-between pb-4 border-b-2 border-[#E2E6EF] mb-5"
+            onClick={() => setHowOpen(o => !o)}
+          >
+            <div className="text-left">
+              <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-1">
+                Process
+              </div>
+              <div className="font-bold text-[#0C233C] text-[20px] tracking-tight">
+                How It Works
+              </div>
+            </div>
+            <ChevronDown
+              size={22}
+              className={`text-[#8492A6] transition-transform duration-200 ${howOpen ? "" : "-rotate-90"}`}
+            />
+          </button>
+          {howOpen && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <StepCard
+                number={1}
+                title="Extract GRC Data"
+                desc="Export your risk register and controls inventory (with verbatim control text) from your GRC platform. Both files are required to run all four analyses."
+                color="#7213EA"
+              />
+              <StepCard
+                number={2}
+                title="Upload & Run"
+                desc="Upload both files below and click Run All Diagnostics. APEX processes 1,259+ controls across all four analytical modules simultaneously."
+                color="#1E49E2"
+              />
+              <StepCard
+                number={3}
+                title="Explore Results"
+                desc="Navigate to any of the four diagnostic pages. Results are pre-loaded and ready for review and export — no re-upload required."
+                color="#098E7E"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* ── Upload GRC Extracts (collapsible) ── */}
+        <div className="mb-12">
+          <button
+            className="w-full flex items-center justify-between pb-4 border-b-2 border-[#E2E6EF] mb-5"
+            onClick={() => setUploadOpen(o => !o)}
+          >
+            <div className="text-left">
+              <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-1">
+                Data Inputs
+              </div>
+              <div className="font-bold text-[#0C233C] text-[20px] tracking-tight">
+                Upload GRC Extracts
+              </div>
+            </div>
+            <ChevronDown
+              size={22}
+              className={`text-[#8492A6] transition-transform duration-200 ${uploadOpen ? "" : "-rotate-90"}`}
+            />
+          </button>
+          {uploadOpen && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <UploadCard
+                id="riskCard"
+                title="Risk Register"
+                fileType="CSV / XLSX"
+                desc="Risk IDs, descriptions, risk ratings, process owners, categories."
+                loadedFileName="risk_register_sample.csv loaded"
+                loaded={riskLoaded}
+                onLoad={() => setRiskLoaded(true)}
+                iconBg="#EEF2FF"
+                iconColor="#1E49E2"
+              />
+              <UploadCard
+                id="ctrlCard"
+                title="Controls Inventory with Verbatim"
+                fileType="CSV / XLSX"
+                desc="Control IDs, control text/description, type, owner, linked risk IDs, process area."
+                loadedFileName="controls_inventory_verbatim_sample.csv loaded"
+                loaded={ctrlLoaded}
+                onLoad={() => setCtrlLoaded(true)}
+                iconBg="#F3F0FF"
+                iconColor="#7213EA"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* ── Run Section ── */}
+        <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm px-8 py-9 flex items-center justify-between gap-7 flex-wrap mb-12">
+          <div>
+            <h3 className="font-bold text-[#0C233C] text-[20px] tracking-tight mb-2">
+              Run All Diagnostics
+            </h3>
+            <p className="text-[14px] text-[#8492A6] leading-relaxed max-w-[560px]">
+              Triggers Coverage, Quality, Duplicates and Benchmarking analyses simultaneously
+              across the full control corpus. Results are pre-loaded into all four analysis
+              pages — navigate to any after running.
             </p>
           </div>
           <button
             onClick={handleRun}
             disabled={runState === "running"}
-            className="inline-flex min-w-[280px] items-center justify-center gap-3 rounded-[18px] px-7 py-5 text-[17px] font-bold text-white transition-transform hover:-translate-y-px disabled:cursor-wait"
+            className="inline-flex items-center gap-3 font-bold text-[16px] text-white rounded-xl px-8 py-4 transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap disabled:cursor-wait"
             style={{
-              backgroundColor:
-                runState === "done" ? "#0AA53D" : runState === "running" ? "#7E91AE" : "#7213EA",
+              background:
+                runState === "done"
+                  ? "#009A44"
+                  : runState === "running"
+                  ? "#8492A6"
+                  : "#7213EA",
             }}
           >
-            {runButton}
+            {runState === "running" ? (
+              <>
+                <Loader2 size={20} className="animate-spin" />
+                Running 4 analyses…
+              </>
+            ) : runState === "done" ? (
+              <>
+                <CheckCircle size={20} />
+                All Diagnostics Complete
+              </>
+            ) : (
+              <>
+                <Play size={20} fill="white" />
+                Run All Diagnostics
+              </>
+            )}
           </button>
         </div>
-      </section>
 
-      {showResults ? (
-        <div id="diag-results" className="space-y-6 lg:space-y-7">
-          <TraceStatusRibbon
-            tone="purple"
-            title="All Diagnostics Complete"
-            detail="1,259 controls assessed · 380 risks · 22 April 2026"
-          />
-
-          <TraceSectionHeading eyebrow="Analysis results" title="Explore Diagnostic Outputs" />
-
-          <section className="overflow-hidden rounded-[24px] bg-[linear-gradient(90deg,#12367A_0%,#1E49E2_100%)] p-8 shadow-[0_24px_60px_-40px_rgba(12,35,60,0.42)]">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h3 className="text-[19px] font-bold tracking-[-0.02em] text-white">Regulation-Controls Coverage</h3>
-                <p className="mt-2 max-w-[760px] text-[15px] text-white/78">
-                  Coverage status across the uploaded obligation register and mapped controls.
-                </p>
-              </div>
-              <button
-                onClick={() => navigate("/controls-diagnostics/regulation-controls-coverage")}
-                className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/10 px-4 py-2 text-[14px] font-bold text-white"
-              >
-                View Full Analysis
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                { label: "obligations covered", value: "91%", color: "#FFFFFF" },
-                { label: "total obligations", value: String(obsCount), color: "#ACEAFF" },
-                { label: "gap obligations", value: String(gapCount), color: "#FFD15E" },
-                { label: "regulations assessed", value: "4", color: "#6EF2A7" },
-              ].map((item) => (
-                <div key={item.label}>
-                  <div
-                    className="text-[46px] font-bold leading-none tracking-[-0.04em]"
-                    style={{ color: item.color }}
-                  >
-                    {item.value}
-                  </div>
-                  <p className="mt-2 text-[14px] text-white/72">{item.label}</p>
+        {/* ── Results ── */}
+        {showResults && (
+          <div id="diag-results" className="animate-[fadeUp_0.5s_ease_both]">
+            {/* Success Banner */}
+            <div
+              className="rounded-2xl px-8 py-6 flex items-center justify-between gap-4 flex-wrap mb-8"
+              style={{ background: "linear-gradient(135deg, #4a0ea8 0%, #7213EA 100%)" }}
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-11 h-11 bg-white/18 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <CheckCircle size={22} className="text-white" />
                 </div>
-              ))}
+                <div>
+                  <div className="font-bold text-white text-[17px]">All Diagnostics Complete</div>
+                  <div className="text-[13px] text-white/70 mt-0.5">
+                    1,259 controls · 380 risks · 22 April 2026
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="mt-7 flex flex-wrap gap-2">
-              {["PRA SS1/23", "PRA SS2/21", "FCA/PRA PS6/21", "EU DORA"].map((item) => (
-                <span
-                  key={item}
-                  className="rounded-full border border-white/16 bg-white/10 px-4 py-2 text-[13px] font-bold text-white/88"
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
-          </section>
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            <DiagnosticsCard
-              title="Risk-Controls Coverage"
-              value="79.2%"
-              subLabel="coverage rate"
-              detail="79 unmapped risks · 121 orphaned controls"
-              accentColor="#098E7E"
-              icon={<ShieldCheck className="h-5 w-5" />}
-              onNavigate={() => navigate("/controls-diagnostics/risk-controls-coverage")}
-              valueClassName="mt-8 text-[52px] font-bold leading-none tracking-[-0.04em] text-[#098E7E]"
-            />
-            <DiagnosticsCard
-              title="Control Quality Analysis"
-              value={
-                <span className="text-[#7213EA]">
-                  3.84
-                  <span className="ml-1 text-[24px] tracking-normal text-[#92A0B8]">/6</span>
-                </span>
-              }
-              subLabel="avg quality score"
-              detail="54.3% controls require improvement"
-              accentColor="#7213EA"
-              icon={<Search className="h-5 w-5" />}
-              onNavigate={() => navigate("/controls-diagnostics/control-quality-analysis")}
-            />
-            <DiagnosticsCard
-              title="Controls Duplicates"
-              value={<span className="text-[#EAAA00]">47</span>}
-              subLabel="potential duplicates"
-              detail="12 confirmed · 35 under review"
-              accentColor="#EAAA00"
-              icon={<Copy className="h-5 w-5" />}
-              preview
-            />
-            <DiagnosticsCard
-              title="Benchmarking & Gap Assessment"
-              value={<span className="text-[#1E49E2]">68%</span>}
-              subLabel="industry benchmark"
-              detail="15 capability gaps identified"
-              accentColor="#1E49E2"
-              icon={<LineChart className="h-5 w-5" />}
-              preview
-            />
+            <div className="mb-6">
+              <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-2">
+                Analysis Results
+              </div>
+              <h2 className="font-bold text-[#0C233C] text-[20px] tracking-tight">
+                Explore Diagnostic Outputs
+              </h2>
+            </div>
+
+            {/* Regulation–Controls Coverage (full width) */}
+            <div className="mb-5">
+              <div
+                className="rounded-2xl p-7 relative overflow-hidden border-transparent border"
+                style={{ background: "linear-gradient(135deg, #0C233C 0%, #1E49E2 100%)" }}
+              >
+                <div
+                  className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl"
+                  style={{ background: "#00B8F5" }}
+                />
+                <div className="flex items-start justify-between gap-4 flex-wrap mb-4 mt-1">
+                  <div className="font-bold text-white text-[17px]">
+                    Regulation–Controls Coverage
+                  </div>
+                  <button
+                    onClick={() => navigate("/controls-diagnostics/regulation-controls-coverage")}
+                    className="text-[12px] font-semibold text-white/65 bg-white/10 border border-white/20 px-3 py-1 rounded-full hover:bg-white/20 transition-colors"
+                  >
+                    View Full Analysis →
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-5">
+                  {[
+                    { val: "91%", color: "white", label: "obligations covered" },
+                    { val: String(obsCount), color: "#00B8F5", label: "total obligations" },
+                    { val: String(gapCount), color: "#EAAA00", label: "gap obligations" },
+                    { val: "4", color: "#34D399", label: "regulations assessed" },
+                  ].map(({ val, color, label }) => (
+                    <div key={label}>
+                      <div
+                        className="font-bold text-[34px] leading-none tracking-tight"
+                        style={{ color }}
+                      >
+                        {val}
+                      </div>
+                      <div className="text-[12px] text-white/55 mt-1">{label}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  {["PRA SS1/23", "PRA SS2/21", "FCA/PRA PS6/21", "EU DORA"].map((r) => (
+                    <span
+                      key={r}
+                      className="text-[11px] font-semibold px-3 py-1 rounded-full border text-white/70"
+                      style={{ background: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.15)" }}
+                    >
+                      {r}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 2×2 Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <ResultCard
+                accent="#098E7E"
+                title="Risk–Controls Coverage"
+                value="79.2%"
+                valueColor="#098E7E"
+                subLabel="coverage rate"
+                detail="79 unmapped risks · 121 orphaned controls"
+                onNavigate={() => navigate("/controls-diagnostics/risk-controls-coverage")}
+              />
+              <ResultCard
+                accent="#7213EA"
+                title="Control Quality Analysis"
+                value={
+                  <span>
+                    3.84
+                    <span className="text-[18px] tracking-normal text-[#8492A6]">/6</span>
+                  </span>
+                }
+                valueColor="#7213EA"
+                subLabel="avg quality score"
+                detail="54.3% controls require improvement"
+                onNavigate={() => navigate("/controls-diagnostics/control-quality-analysis")}
+              />
+              <ResultCard
+                accent="#EAAA00"
+                title="Controls Duplicates"
+                value="47"
+                valueColor="#EAAA00"
+                subLabel="potential duplicates"
+                detail="12 confirmed · 35 under review"
+                preview
+              />
+              <ResultCard
+                accent="#1E49E2"
+                title="Benchmarking & Gap Assessment"
+                value="68%"
+                valueColor="#1E49E2"
+                subLabel="industry benchmark"
+                detail="15 capability gaps identified"
+                preview
+              />
+            </div>
           </div>
-        </div>
-      ) : null}
-    </TraceStandalonePage>
+        )}
+      </main>
+
+      <style>{`
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
+      <Footer />
+    </div>
   );
 }

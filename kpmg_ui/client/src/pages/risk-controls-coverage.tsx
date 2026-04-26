@@ -1,52 +1,47 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
-import { Download } from "lucide-react";
 import {
-  Bar,
+  ArrowLeft,
+  Download,
+  CheckCircle,
+  AlertTriangle,
+  Lock,
+  ArrowUpDown,
+  ChevronUp,
+  ChevronDown as ChevronDownIcon,
+} from "lucide-react";
+import Footer from "@/components/Footer";
+import {
   BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
+  Bar,
   XAxis,
   YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from "recharts";
-import TraceStandalonePage from "@/components/TraceStandalonePage";
-import {
-  TraceLockedState,
-  TraceMetricCard,
-  TracePanel,
-  TraceSectionHeading,
-  TraceStatusRibbon,
-} from "@/components/TraceAnalysisPrimitives";
-import { APEX_ORPHANED, APEX_OVER, APEX_UNMAPPED } from "@/data/apex-risks-data";
+import { APEX_UNMAPPED, APEX_ORPHANED, APEX_OVER } from "@/data/apex-risks-data";
+
+// ─── Constants ───────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 50;
 const RATING_ORDER: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
-function ActionButton({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-[18px] bg-[#00338D] px-5 py-3 text-[15px] font-bold text-white shadow-[0_16px_40px_-30px_rgba(0,51,141,0.55)] transition-transform hover:-translate-y-px"
-    >
-      <Download className="h-4 w-4" />
-      {children}
-    </button>
-  );
-}
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function RatingPill({ rating }: { rating: string }) {
   const styles: Record<string, string> = {
     Critical: "bg-[#FFF0F0] text-[#E5001B]",
     High: "bg-[#FFF8E7] text-[#92600A]",
-    Medium: "bg-[#EEF4FF] text-[#1E49E2]",
+    Medium: "bg-[#EFF8FF] text-[#1E49E2]",
     Low: "bg-[#EDFBF5] text-[#098E7E]",
   };
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-[12px] font-bold ${styles[rating] || styles.Low}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${styles[rating] || styles.Low}`}>
       {rating}
     </span>
   );
@@ -54,14 +49,55 @@ function RatingPill({ rating }: { rating: string }) {
 
 function TypePill({ type }: { type: string }) {
   const styles: Record<string, string> = {
-    Manual: "bg-[#F3F6FA] text-[#546781]",
-    Automated: "bg-[#EEF4FF] text-[#1E49E2]",
-    "Semi-Automated": "bg-[#F3F0FF] text-[#7213EA]",
+    Manual: "bg-[#F3F4F6] text-[#4B5563]",
+    Automated: "bg-[#EEF2FF] text-[#1E49E2]",
+    "Semi-Automated": "bg-[#F5F3FF] text-[#7213EA]",
   };
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-[12px] font-bold ${styles[type] || styles.Manual}`}>
+    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${styles[type] || styles.Manual}`}>
       {type}
     </span>
+  );
+}
+
+function KpiCard({
+  label,
+  value,
+  sub,
+  badge,
+  badgeColor,
+  accentColor,
+}: {
+  label: string;
+  value: string | number;
+  sub: string;
+  badge: string;
+  badgeColor: string;
+  accentColor: string;
+}) {
+  const badgeStyles: Record<string, string> = {
+    red: "bg-[#FFF0F0] text-[#E5001B]",
+    amber: "bg-[#FFFBEB] text-[#92600A]",
+    green: "bg-[#EDFBF5] text-[#009A44]",
+    blue: "bg-[#EEF2FF] text-[#1E49E2]",
+  };
+  return (
+    <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-5 relative overflow-hidden">
+      <div
+        className="absolute top-0 left-0 right-0 h-[3px]"
+        style={{ background: accentColor }}
+      />
+      <div className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1.5px] mb-2 mt-1">
+        {label}
+      </div>
+      <div className="font-bold text-[36px] text-[#0C233C] tracking-tight leading-none mb-1.5">
+        {value}
+      </div>
+      <div className="text-[12px] text-[#8492A6] mb-2">{sub}</div>
+      <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full ${badgeStyles[badgeColor]}`}>
+        {badge}
+      </span>
+    </div>
   );
 }
 
@@ -77,56 +113,50 @@ function useSort<T extends Record<string, any>>(data: T[]) {
     return [...data].sort((a, b) => {
       let av = a[col];
       let bv = b[col];
-      if (col === "rating") {
-        av = RATING_ORDER[av] ?? 99;
-        bv = RATING_ORDER[bv] ?? 99;
-      }
-      if (col === "count") {
-        av = Number(av);
-        bv = Number(bv);
-      }
+      if (col === "rating") { av = RATING_ORDER[av] ?? 99; bv = RATING_ORDER[bv] ?? 99; }
+      if (col === "count") { av = +av; bv = +bv; }
       if (av < bv) return -dir;
       if (av > bv) return dir;
       return 0;
     });
-  }, [col, data, dir]);
+  }, [data, col, dir]);
 
-  function handleSort(nextCol: string) {
-    if (col === nextCol) {
-      setDir((current) => (current === 1 ? -1 : 1));
-      return;
-    }
-    setCol(nextCol);
-    setDir(1);
+  function handleSort(c: string) {
+    if (col === c) setDir(d => (d === 1 ? -1 : 1) as SortDir);
+    else { setCol(c); setDir(1); }
   }
 
   return { sorted, col, dir, handleSort };
 }
 
-function SortableHeader({
-  label,
-  column,
-  activeColumn,
+function SortableTh({
+  col,
+  activeCol,
   dir,
   onSort,
-  className,
+  children,
+  className = "",
 }: {
-  label: string;
-  column: string;
-  activeColumn: string | null;
+  col: string;
+  activeCol: string | null;
   dir: SortDir;
-  onSort: (column: string) => void;
+  onSort: (c: string) => void;
+  children: React.ReactNode;
   className?: string;
 }) {
-  const active = activeColumn === column;
+  const active = activeCol === col;
   return (
     <th
-      className={`cursor-pointer px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE] ${className ?? ""}`}
-      onClick={() => onSort(column)}
+      className={`text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left cursor-pointer whitespace-nowrap select-none ${className}`}
+      onClick={() => onSort(col)}
     >
-      <span className="inline-flex items-center gap-1.5">
-        {label}
-        <span className="text-[#B2BECE]">{active ? (dir === 1 ? "↑" : "↓") : "↕"}</span>
+      <span className="inline-flex items-center gap-1">
+        {children}
+        {active ? (
+          dir === 1 ? <ChevronUp size={12} className="text-[#00338D]" /> : <ChevronDownIcon size={12} className="text-[#00338D]" />
+        ) : (
+          <ArrowUpDown size={11} className="opacity-30" />
+        )}
       </span>
     </th>
   );
@@ -139,46 +169,52 @@ function Pagination({
 }: {
   page: number;
   total: number;
-  onPage: (nextPage: number) => void;
+  onPage: (p: number) => void;
 }) {
   const pages = Math.ceil(total / PAGE_SIZE);
   if (pages <= 1) return null;
-
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-2">
+    <div className="flex items-center gap-2 mt-3 flex-wrap">
       <button
+        className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border-[1.5px] border-[#E2E6EF] bg-white text-[#8492A6] hover:border-[#00338D] hover:text-[#00338D] disabled:opacity-40"
         onClick={() => onPage(page - 1)}
         disabled={page === 0}
-        className="rounded-full border border-[#DCE3EE] bg-white px-4 py-2 text-[13px] font-bold text-[#7388A8] disabled:opacity-40"
       >
-        Prev
+        ← Prev
       </button>
-      {Array.from({ length: pages }, (_, index) => (
+      {Array.from({ length: pages }, (_, i) => (
         <button
-          key={index}
-          onClick={() => onPage(index)}
-          className={`rounded-full px-3.5 py-2 text-[13px] font-bold ${
-            index === page ? "bg-[#00338D] text-white" : "border border-[#DCE3EE] bg-white text-[#7388A8]"
+          key={i}
+          className={`text-[12px] font-semibold px-3 py-1.5 rounded-lg border-[1.5px] transition-colors ${
+            i === page
+              ? "bg-[#00338D] text-white border-[#00338D]"
+              : "bg-white text-[#8492A6] border-[#E2E6EF] hover:border-[#00338D] hover:text-[#00338D]"
           }`}
+          onClick={() => onPage(i)}
         >
-          {index + 1}
+          {i + 1}
         </button>
       ))}
       <button
+        className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border-[1.5px] border-[#E2E6EF] bg-white text-[#8492A6] hover:border-[#00338D] hover:text-[#00338D] disabled:opacity-40"
         onClick={() => onPage(page + 1)}
         disabled={page >= pages - 1}
-        className="rounded-full border border-[#DCE3EE] bg-white px-4 py-2 text-[13px] font-bold text-[#7388A8] disabled:opacity-40"
       >
-        Next
+        Next →
       </button>
+      <span className="text-[12px] text-[#8492A6]">Page {page + 1} of {pages}</span>
     </div>
   );
 }
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function RiskControlsCoveragePage() {
   const [, navigate] = useLocation();
   const [isLocked, setIsLocked] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("unmapped");
+
+  // Pagination state
   const [unmappedPage, setUnmappedPage] = useState(0);
   const [orphanedPage, setOrphanedPage] = useState(0);
 
@@ -192,297 +228,445 @@ export default function RiskControlsCoveragePage() {
     }
   }, []);
 
+  // Paginated slices
+  const unmappedPage_data = unmappedSort.sorted.slice(
+    unmappedPage * PAGE_SIZE,
+    (unmappedPage + 1) * PAGE_SIZE
+  );
+  const orphanedPage_data = orphanedSort.sorted.slice(
+    orphanedPage * PAGE_SIZE,
+    (orphanedPage + 1) * PAGE_SIZE
+  );
+
+  // Chart data
   const coverageData = [
     { name: "Covered", value: 301 },
     { name: "Unmapped", value: 79 },
   ];
-  const distributionData = [
+  const distData = [
     { label: "1", value: 45 },
     { label: "2", value: 65 },
     { label: "3", value: 72 },
     { label: "4", value: 55 },
     { label: "5", value: 36 },
-    { label: "6-8", value: 18 },
-    { label: "16-34", value: 3 },
+    { label: "6–8", value: 18 },
+    { label: "9–15", value: 7 },
+    { label: "16–34", value: 3 },
   ];
   const typeData = [
     { name: "Manual", value: 520, color: "#00338D" },
     { name: "Automated", value: 449, color: "#1E49E2" },
-    { name: "Semi-Auto", value: 290, color: "#18A8E1" },
+    { name: "Semi-Auto", value: 290, color: "#00B8F5" },
   ];
+  const DIST_COLORS = ["#00338D","#1E49E2","#0C6E9E","#098E7E","#00B8F5","#7213EA","#EAAA00","#E5001B"];
+
   const tooltipStyle = {
     backgroundColor: "#0C233C",
     border: "1px solid rgba(255,255,255,0.12)",
-    borderRadius: 10,
+    borderRadius: 8,
     color: "white",
     fontSize: 12,
   };
 
-  const unmappedRows = unmappedSort.sorted.slice(unmappedPage * PAGE_SIZE, (unmappedPage + 1) * PAGE_SIZE);
-  const orphanedRows = orphanedSort.sorted.slice(orphanedPage * PAGE_SIZE, (orphanedPage + 1) * PAGE_SIZE);
-
   return (
-    <TraceStandalonePage breadcrumb="Risk-Controls Coverage" maxWidth="1380px">
-      {isLocked ? (
-        <TraceLockedState
-          title="Diagnostics Not Yet Run"
-          description="Run Controls Diagnostics first so TRACE can generate the coverage analysis, KPI cards, charts, and gap report."
-          action={
+    <div className="h-full overflow-auto bg-[#F0F2F7]">
+      {/* ── Hero ── */}
+      <section
+        className="relative overflow-hidden"
+        style={{ background: "#0C233C", padding: "52px 0 48px" }}
+      >
+        <div
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 400, height: 400,
+            background: "radial-gradient(circle, rgba(30,73,226,0.3) 0%, transparent 70%)",
+            filter: "blur(80px)", top: -120, right: -60,
+          }}
+        />
+        <div
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 280, height: 280,
+            background: "radial-gradient(circle, rgba(9,142,126,0.2) 0%, transparent 70%)",
+            filter: "blur(80px)", bottom: -80, left: "5%",
+          }}
+        />
+        <div className="relative max-w-[1100px] mx-auto px-8 md:px-12">
+          <button
+            onClick={() => navigate("/controls-diagnostics")}
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-white/45 hover:text-[#00B8F5] transition-colors mb-7"
+          >
+            <ArrowLeft size={16} />
+            Back to Diagnostics Hub
+          </button>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-4 h-0.5 rounded bg-[#098E7E]" />
+            <span className="text-[11px] font-bold text-[#098E7E] tracking-[2px] uppercase">
+              Controls Design Diagnostics
+            </span>
+          </div>
+          <h1
+            className="font-bold text-white leading-tight mb-3"
+            style={{ fontSize: "clamp(28px,4vw,44px)", letterSpacing: "-1.5px" }}
+          >
+            Risk–Controls Coverage
+          </h1>
+          <p className="text-[16px] text-white/60 max-w-[620px] leading-[1.7] mb-9">
+            Diagnostic analysis of the linkage between recorded risks and controls — surfacing
+            gaps where risks are unmapped, over-controlled, or where controls have no risk rationale.
+          </p>
+          <div
+            className="flex items-start gap-3 max-w-[680px] rounded-xl p-4 border"
+            style={{
+              background: "rgba(255,255,255,0.05)",
+              borderLeft: "3px solid #098E7E",
+              borderColor: "rgba(255,255,255,0.08)",
+            }}
+          >
+            <AlertTriangle size={18} className="text-[#098E7E] flex-shrink-0 mt-0.5" />
+            <p className="text-[14px] text-white/65 leading-relaxed">
+              <strong className="text-white/90 font-semibold">How it works:</strong>{" "}
+              Extract your risk register and controls inventory from your GRC tool. APEX analyses
+              the mappings, identifies unlinked items, and produces a coverage diagnostic report.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <main className="max-w-[1200px] mx-auto px-8 md:px-12 py-12 pb-24">
+
+        {/* ── Locked Notice ── */}
+        {isLocked && (
+          <div className="bg-white rounded-2xl border-2 border-dashed border-[#E2E6EF] p-12 text-center mb-12">
+            <Lock size={40} className="text-[#8492A6] mx-auto mb-4" />
+            <h3 className="font-bold text-[#0C233C] text-[20px] mb-2">Diagnostics Not Yet Run</h3>
+            <p className="text-[14px] text-[#8492A6] mb-6">
+              Please run the Controls Design Diagnostics before viewing this analysis.
+            </p>
             <button
               onClick={() => navigate("/controls-diagnostics")}
-              className="rounded-[18px] bg-[#00338D] px-6 py-3 text-[15px] font-bold text-white"
+              className="inline-flex items-center gap-2 font-bold text-[14px] text-white bg-[#00338D] px-6 py-3 rounded-xl"
             >
-              Go to Controls Diagnostics
+              Go to Diagnostics Hub →
             </button>
-          }
-        />
-      ) : (
-        <>
-          <TraceStatusRibbon
-            title="Analysis Complete"
-            detail="Results generated — 380 risks · 1,259 controls analysed"
-            action={<ActionButton>Export Report</ActionButton>}
-            tone="blue"
-          />
-
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <TraceMetricCard
-              label="Total Controls"
-              value="1,259"
-              sub="across 380 risks"
-              accentColor="#00338D"
-              badge="41% Manual · 36% Auto"
-              badgeClassName="bg-[#EEF4FF] text-[#1E49E2]"
-            />
-            <TraceMetricCard
-              label="Unmapped Risks"
-              value="79"
-              sub="risks with zero controls"
-              accentColor="#F51322"
-              badge="3 Critical · 14 High"
-              badgeClassName="bg-[#FFF0F0] text-[#E5001B]"
-            />
-            <TraceMetricCard
-              label="Orphaned Controls"
-              value="121"
-              sub="controls with no linked risk"
-              accentColor="#EAAA00"
-              badge="9.6% of inventory"
-              badgeClassName="bg-[#FFF8E7] text-[#92600A]"
-            />
-            <TraceMetricCard
-              label="Coverage Rate"
-              value="79.2%"
-              sub="301 of 380 risks covered"
-              accentColor="#0AA05A"
-              badge="Target: 95%"
-              badgeClassName="bg-[#EDFBF5] text-[#009A44]"
-            />
           </div>
+        )}
 
-          <div className="grid gap-5 xl:grid-cols-3">
-            <TracePanel title="Risk Coverage" subtitle="Covered vs uncovered risks">
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={coverageData} layout="vertical" margin={{ left: 6, right: 18 }}>
-                  <XAxis type="number" tick={{ fontSize: 12, fill: "#7388A8" }} />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 14, fill: "#0C233C", fontWeight: 700 }} width={90} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="value" radius={7} barSize={46}>
-                    <Cell fill="#133E9A" />
-                    <Cell fill="#F1001A" />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              <div className="mt-5 space-y-2.5">
-                {coverageData.map((item) => (
-                  <div key={item.name} className="flex items-center justify-between text-[15px]">
-                    <div className="flex items-center gap-2.5 text-[#4D6485]">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.name === "Covered" ? "#133E9A" : "#F1001A" }} />
-                      {item.name}
-                    </div>
-                    <span className="font-bold text-[#0C233C]">{item.value}</span>
-                  </div>
-                ))}
-              </div>
-            </TracePanel>
-
-            <TracePanel
-              title="Controls per Risk — Distribution"
-              subtitle="Number of risks by controls count band (mean: 3.8)"
+        {/* ── Results ── */}
+        {!isLocked && (
+          <>
+            {/* Analysis banner */}
+            <div
+              className="rounded-2xl px-7 py-5 flex items-center justify-between gap-4 flex-wrap mb-7"
+              style={{ background: "linear-gradient(135deg, #00338D 0%, #1E49E2 100%)" }}
             >
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={distributionData} margin={{ left: -18, right: 12 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E3EAF3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#7388A8" }} />
-                  <YAxis tick={{ fontSize: 12, fill: "#7388A8" }} />
-                  <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${value} risks`]} />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={28}>
-                    {distributionData.map((entry, index) => (
-                      <Cell
-                        key={entry.label}
-                        fill={["#123E99", "#2C4EE1", "#1E84AF", "#128C82", "#19A9DF", "#7123DC", "#EAAA00"][index]}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </TracePanel>
-
-            <TracePanel title="Control Type Mix" subtitle="Across 1,259 controls">
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={typeData} dataKey="value" innerRadius={72} outerRadius={102} paddingAngle={3}>
-                    {typeData.map((item) => (
-                      <Cell key={item.name} fill={item.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="mt-5 space-y-2.5">
-                {typeData.map((item) => (
-                  <div key={item.name} className="flex items-center justify-between text-[15px]">
-                    <div className="flex items-center gap-2.5 text-[#4D6485]">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      {item.name}
-                    </div>
-                    <span className="font-bold text-[#0C233C]">
-                      {item.value} ({Math.round((item.value / 1259) * 100)}%)
-                    </span>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-white/15 rounded-lg flex items-center justify-center">
+                  <CheckCircle size={18} className="text-white" />
+                </div>
+                <div>
+                  <div className="font-bold text-white text-[15px]">Analysis Complete</div>
+                  <div className="text-[13px] text-white/65 mt-0.5">
+                    Results generated — 380 risks · 1,259 controls analysed
                   </div>
+                </div>
+              </div>
+              <button className="inline-flex items-center gap-2 text-[13px] font-semibold text-white bg-white/15 border border-white/25 rounded-lg px-4 py-2 hover:bg-white/25 transition-colors">
+                <Download size={14} />
+                Export Report
+              </button>
+            </div>
+
+            {/* KPIs */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-7">
+              <KpiCard
+                label="Total Controls"
+                value="1,259"
+                sub="across 380 risks"
+                badge="41% Manual · 36% Auto"
+                badgeColor="blue"
+                accentColor="#00338D"
+              />
+              <KpiCard
+                label="Unmapped Risks"
+                value="79"
+                sub="risks with zero controls"
+                badge="↑ 3 Critical · 14 High"
+                badgeColor="red"
+                accentColor="#E5001B"
+              />
+              <KpiCard
+                label="Orphaned Controls"
+                value="121"
+                sub="controls with no linked risk"
+                badge="9.6% of inventory"
+                badgeColor="amber"
+                accentColor="#EAAA00"
+              />
+              <KpiCard
+                label="Coverage Rate"
+                value="79.2%"
+                sub="301 of 380 risks covered"
+                badge="Target: 95%"
+                badgeColor="green"
+                accentColor="#009A44"
+              />
+            </div>
+
+            {/* Charts row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
+
+              {/* Coverage Bar */}
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-6">
+                <div className="font-bold text-[#0C233C] text-[14px] mb-1">Risk Coverage</div>
+                <div className="text-[12px] text-[#8492A6] mb-5">Covered vs uncovered risks</div>
+                <ResponsiveContainer width="100%" height={180}>
+                  <BarChart data={coverageData} layout="vertical" margin={{ left: 0, right: 20 }}>
+                    <XAxis type="number" tick={{ fontSize: 11, fill: "#8492A6" }} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 13, fontWeight: 600, fill: "#2D3748" }} width={70} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar dataKey="value" radius={6} barSize={36}>
+                      <Cell fill="#00338D" />
+                      <Cell fill="#E5001B" />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+                <div className="flex flex-col gap-2 mt-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#00338D]" />
+                      <span className="text-[12px] text-[#5A6478]">Covered</span>
+                    </div>
+                    <span className="text-[12px] font-bold text-[#0C233C]">301</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#E5001B]" />
+                      <span className="text-[12px] text-[#5A6478]">Unmapped</span>
+                    </div>
+                    <span className="text-[12px] font-bold text-[#0C233C]">79</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Distribution Bar */}
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-6">
+                <div className="font-bold text-[#0C233C] text-[14px] mb-1">Controls per Risk — Distribution</div>
+                <div className="text-[12px] text-[#8492A6] mb-5">
+                  Number of risks by controls count band (mean: 3.8)
+                </div>
+                <ResponsiveContainer width="100%" height={200}>
+                  <BarChart data={distData} margin={{ left: -20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E6EF" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#8492A6" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#8492A6" }} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} risks`]} />
+                    <Bar dataKey="value" radius={[4,4,0,0]} barSize={22}>
+                      {distData.map((_, i) => (
+                        <Cell key={i} fill={DIST_COLORS[i % DIST_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Control Type Donut */}
+              <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm p-6">
+                <div className="font-bold text-[#0C233C] text-[14px] mb-1">Control Type Mix</div>
+                <div className="text-[12px] text-[#8492A6] mb-3">Across 1,259 controls</div>
+                <ResponsiveContainer width="100%" height={180}>
+                  <PieChart>
+                    <Pie
+                      data={typeData}
+                      dataKey="value"
+                      innerRadius={55}
+                      outerRadius={80}
+                      paddingAngle={2}
+                    >
+                      {typeData.map((d, i) => (
+                        <Cell key={i} fill={d.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="flex flex-col gap-2 mt-2">
+                  {typeData.map((d) => (
+                    <div key={d.name} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
+                        <span className="text-[12px] text-[#5A6478]">{d.name}</span>
+                      </div>
+                      <span className="text-[12px] font-bold text-[#0C233C]">
+                        {d.value} ({Math.round((d.value / 1259) * 100)}%)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Gap Report */}
+            <div>
+              <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+                <div>
+                  <div className="text-[11px] font-bold text-[#00338D] tracking-[2.5px] uppercase mb-1">
+                    Gap Report
+                  </div>
+                  <h2 className="font-bold text-[#0C233C] text-[20px] tracking-tight">
+                    Prioritised Coverage Issues
+                  </h2>
+                </div>
+                <button className="inline-flex items-center gap-2 text-[13px] font-semibold text-white bg-[#00338D] border-none rounded-xl px-5 py-2.5 hover:bg-[#1E49E2] transition-colors">
+                  <Download size={14} />
+                  Export CSV
+                </button>
+              </div>
+
+              {/* Tabs */}
+              <div className="flex gap-1 bg-[#F0F2F7] rounded-xl p-1 w-fit mb-5">
+                {(
+                  [
+                    { key: "unmapped", label: `Unmapped Risks (${APEX_UNMAPPED.length})` },
+                    { key: "orphaned", label: `Orphaned Controls (${APEX_ORPHANED.length})` },
+                    { key: "over", label: `Over-controlled (${APEX_OVER.length})` },
+                  ] as { key: TabKey; label: string }[]
+                ).map(({ key, label }) => (
+                  <button
+                    key={key}
+                    onClick={() => setActiveTab(key)}
+                    className={`text-[13px] font-semibold rounded-lg px-4 py-2 transition-all ${
+                      activeTab === key
+                        ? "bg-white text-[#0C233C] shadow-sm"
+                        : "text-[#8492A6] hover:text-[#0C233C]"
+                    }`}
+                  >
+                    {label}
+                  </button>
                 ))}
               </div>
-            </TracePanel>
-          </div>
 
-          <TraceSectionHeading
-            eyebrow="Gap report"
-            title="Prioritised Coverage Issues"
-            action={<ActionButton>Export CSV</ActionButton>}
-          />
+              {/* Unmapped Risks Table */}
+              {activeTab === "unmapped" && (
+                <>
+                  <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="bg-[#F7F9FC] border-b border-[#E2E6EF]">
+                            <SortableTh col="id" activeCol={unmappedSort.col} dir={unmappedSort.dir} onSort={c => { unmappedSort.handleSort(c); setUnmappedPage(0); }}>Risk ID</SortableTh>
+                            <SortableTh col="desc" activeCol={unmappedSort.col} dir={unmappedSort.dir} onSort={c => { unmappedSort.handleSort(c); setUnmappedPage(0); }}>Risk Description</SortableTh>
+                            <SortableTh col="area" activeCol={unmappedSort.col} dir={unmappedSort.dir} onSort={c => { unmappedSort.handleSort(c); setUnmappedPage(0); }}>Process Area</SortableTh>
+                            <SortableTh col="rating" activeCol={unmappedSort.col} dir={unmappedSort.dir} onSort={c => { unmappedSort.handleSort(c); setUnmappedPage(0); }}>Risk Rating</SortableTh>
+                            <th className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left">Controls Mapped</th>
+                            <th className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left">Recommended Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {unmappedPage_data.map((r) => (
+                            <tr key={r.id} className="border-b border-[#E2E6EF] hover:bg-[#FAFBFD] transition-colors last:border-0">
+                              <td className="px-4 py-3 font-bold text-[#00338D] text-[12px] whitespace-nowrap">{r.id}</td>
+                              <td className="px-4 py-3 text-[13px] text-[#3D4A5C]">{r.desc}</td>
+                              <td className="px-4 py-3 text-[13px] text-[#3D4A5C] whitespace-nowrap">{r.area}</td>
+                              <td className="px-4 py-3"><RatingPill rating={r.rating} /></td>
+                              <td className="px-4 py-3">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E5001B] bg-[#FFF0F0] rounded-full px-2.5 py-0.5">
+                                  ⚠ 0
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-[12px] text-[#5A6478]">{r.action}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <Pagination page={unmappedPage} total={unmappedSort.sorted.length} onPage={setUnmappedPage} />
+                  <p className="text-[12px] text-[#8492A6] mt-2">
+                    Showing {unmappedPage * PAGE_SIZE + 1}–{Math.min((unmappedPage + 1) * PAGE_SIZE, unmappedSort.sorted.length)} of {unmappedSort.sorted.length} unmapped risks
+                  </p>
+                </>
+              )}
 
-          <div className="flex flex-wrap gap-4">
-            {([
-              { key: "unmapped", label: `Unmapped Risks (${APEX_UNMAPPED.length})` },
-              { key: "orphaned", label: `Orphaned Controls (${APEX_ORPHANED.length})` },
-              { key: "over", label: `Over-controlled (${APEX_OVER.length})` },
-            ] as { key: TabKey; label: string }[]).map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`rounded-full px-4 py-3 text-[15px] font-bold ${
-                  activeTab === tab.key
-                    ? "bg-white text-[#0C233C] shadow-[0_14px_34px_-26px_rgba(12,35,60,0.35)]"
-                    : "text-[#7E91AE]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+              {/* Orphaned Controls Table */}
+              {activeTab === "orphaned" && (
+                <>
+                  <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="bg-[#F7F9FC] border-b border-[#E2E6EF]">
+                            <SortableTh col="id" activeCol={orphanedSort.col} dir={orphanedSort.dir} onSort={c => { orphanedSort.handleSort(c); setOrphanedPage(0); }}>Control ID</SortableTh>
+                            <SortableTh col="desc" activeCol={orphanedSort.col} dir={orphanedSort.dir} onSort={c => { orphanedSort.handleSort(c); setOrphanedPage(0); }}>Control Description</SortableTh>
+                            <SortableTh col="area" activeCol={orphanedSort.col} dir={orphanedSort.dir} onSort={c => { orphanedSort.handleSort(c); setOrphanedPage(0); }}>Process Area</SortableTh>
+                            <SortableTh col="type" activeCol={orphanedSort.col} dir={orphanedSort.dir} onSort={c => { orphanedSort.handleSort(c); setOrphanedPage(0); }}>Type</SortableTh>
+                            <SortableTh col="owner" activeCol={orphanedSort.col} dir={orphanedSort.dir} onSort={c => { orphanedSort.handleSort(c); setOrphanedPage(0); }}>Owner</SortableTh>
+                            <th className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left">Recommended Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {orphanedPage_data.map((c) => (
+                            <tr key={c.id} className="border-b border-[#E2E6EF] hover:bg-[#FAFBFD] transition-colors last:border-0">
+                              <td className="px-4 py-3 font-bold text-[#00338D] text-[12px] whitespace-nowrap">{c.id}</td>
+                              <td className="px-4 py-3 text-[13px] text-[#3D4A5C]">{c.desc}</td>
+                              <td className="px-4 py-3 text-[13px] text-[#3D4A5C] whitespace-nowrap">{c.area}</td>
+                              <td className="px-4 py-3"><TypePill type={c.type} /></td>
+                              <td className="px-4 py-3 text-[12px] text-[#3D4A5C]">{c.owner}</td>
+                              <td className="px-4 py-3 text-[12px] text-[#5A6478]">{c.action}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <Pagination page={orphanedPage} total={orphanedSort.sorted.length} onPage={setOrphanedPage} />
+                  <p className="text-[12px] text-[#8492A6] mt-2">
+                    Showing {orphanedPage * PAGE_SIZE + 1}–{Math.min((orphanedPage + 1) * PAGE_SIZE, orphanedSort.sorted.length)} of {orphanedSort.sorted.length} orphaned controls
+                  </p>
+                </>
+              )}
 
-          {activeTab === "unmapped" ? (
-            <div>
-              <div className="overflow-hidden rounded-[24px] border border-[#DCE3EE] bg-white shadow-[0_18px_42px_-34px_rgba(12,35,60,0.24)]">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1100px] border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#DCE3EE] bg-[#F6F9FC]">
-                        <SortableHeader label="Risk ID" column="id" activeColumn={unmappedSort.col} dir={unmappedSort.dir} onSort={(column) => { unmappedSort.handleSort(column); setUnmappedPage(0); }} />
-                        <SortableHeader label="Risk Description" column="desc" activeColumn={unmappedSort.col} dir={unmappedSort.dir} onSort={(column) => { unmappedSort.handleSort(column); setUnmappedPage(0); }} />
-                        <SortableHeader label="Process Area" column="area" activeColumn={unmappedSort.col} dir={unmappedSort.dir} onSort={(column) => { unmappedSort.handleSort(column); setUnmappedPage(0); }} />
-                        <SortableHeader label="Risk Rating" column="rating" activeColumn={unmappedSort.col} dir={unmappedSort.dir} onSort={(column) => { unmappedSort.handleSort(column); setUnmappedPage(0); }} />
-                        <th className="px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">Controls Mapped</th>
-                        <th className="px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">Recommended Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {unmappedRows.map((row) => (
-                        <tr key={row.id} className="border-b border-[#E7EDF4] align-top last:border-0 hover:bg-[#FAFCFE]">
-                          <td className="px-5 py-4 text-[14px] font-bold text-[#00338D]">{row.id}</td>
-                          <td className="px-5 py-4 text-[15px] leading-7 text-[#344A67]">{row.desc}</td>
-                          <td className="px-5 py-4 text-[15px] text-[#344A67]">{row.area}</td>
-                          <td className="px-5 py-4"><RatingPill rating={row.rating} /></td>
-                          <td className="px-5 py-4">
-                            <span className="inline-flex rounded-full bg-[#FFF0F0] px-3 py-1 text-[12px] font-bold text-[#E5001B]">0</span>
-                          </td>
-                          <td className="px-5 py-4 text-[15px] leading-7 text-[#4D6485]">{row.action}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <Pagination page={unmappedPage} total={unmappedSort.sorted.length} onPage={setUnmappedPage} />
+              {/* Over-controlled Table */}
+              {activeTab === "over" && (
+                <>
+                  <div className="bg-white rounded-2xl border border-[#E2E6EF] shadow-sm overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="bg-[#F7F9FC] border-b border-[#E2E6EF]">
+                            <SortableTh col="id" activeCol={overSort.col} dir={overSort.dir} onSort={overSort.handleSort}>Risk ID</SortableTh>
+                            <SortableTh col="desc" activeCol={overSort.col} dir={overSort.dir} onSort={overSort.handleSort}>Risk Description</SortableTh>
+                            <SortableTh col="area" activeCol={overSort.col} dir={overSort.dir} onSort={overSort.handleSort}>Process Area</SortableTh>
+                            <SortableTh col="rating" activeCol={overSort.col} dir={overSort.dir} onSort={overSort.handleSort}>Risk Rating</SortableTh>
+                            <SortableTh col="count" activeCol={overSort.col} dir={overSort.dir} onSort={overSort.handleSort} className="text-center">Controls Mapped</SortableTh>
+                            <th className="text-[11px] font-bold text-[#8492A6] uppercase tracking-[1px] px-4 py-3 text-left">Recommendation</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {overSort.sorted.map((r) => (
+                            <tr key={r.id} className="border-b border-[#E2E6EF] hover:bg-[#FAFBFD] transition-colors last:border-0">
+                              <td className="px-4 py-3 font-bold text-[#00338D] text-[12px] whitespace-nowrap">{r.id}</td>
+                              <td className="px-4 py-3 text-[13px] text-[#3D4A5C]">{r.desc}</td>
+                              <td className="px-4 py-3 text-[13px] text-[#3D4A5C] whitespace-nowrap">{r.area}</td>
+                              <td className="px-4 py-3"><RatingPill rating={r.rating} /></td>
+                              <td className="px-4 py-3 text-center font-bold text-[#00338D]">{r.count}</td>
+                              <td className="px-4 py-3 text-[12px] text-[#5A6478]">{r.rec}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <p className="text-[12px] text-[#8492A6] mt-2">
+                    Showing {overSort.sorted.length} of {overSort.sorted.length} over-controlled risks (≥6 controls per risk)
+                  </p>
+                </>
+              )}
             </div>
-          ) : null}
-
-          {activeTab === "orphaned" ? (
-            <div>
-              <div className="overflow-hidden rounded-[24px] border border-[#DCE3EE] bg-white shadow-[0_18px_42px_-34px_rgba(12,35,60,0.24)]">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1100px] border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#DCE3EE] bg-[#F6F9FC]">
-                        <SortableHeader label="Control ID" column="id" activeColumn={orphanedSort.col} dir={orphanedSort.dir} onSort={(column) => { orphanedSort.handleSort(column); setOrphanedPage(0); }} />
-                        <SortableHeader label="Control Description" column="desc" activeColumn={orphanedSort.col} dir={orphanedSort.dir} onSort={(column) => { orphanedSort.handleSort(column); setOrphanedPage(0); }} />
-                        <SortableHeader label="Process Area" column="area" activeColumn={orphanedSort.col} dir={orphanedSort.dir} onSort={(column) => { orphanedSort.handleSort(column); setOrphanedPage(0); }} />
-                        <SortableHeader label="Type" column="type" activeColumn={orphanedSort.col} dir={orphanedSort.dir} onSort={(column) => { orphanedSort.handleSort(column); setOrphanedPage(0); }} />
-                        <SortableHeader label="Owner" column="owner" activeColumn={orphanedSort.col} dir={orphanedSort.dir} onSort={(column) => { orphanedSort.handleSort(column); setOrphanedPage(0); }} />
-                        <th className="px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">Recommended Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orphanedRows.map((row) => (
-                        <tr key={row.id} className="border-b border-[#E7EDF4] align-top last:border-0 hover:bg-[#FAFCFE]">
-                          <td className="px-5 py-4 text-[14px] font-bold text-[#00338D]">{row.id}</td>
-                          <td className="px-5 py-4 text-[15px] leading-7 text-[#344A67]">{row.desc}</td>
-                          <td className="px-5 py-4 text-[15px] text-[#344A67]">{row.area}</td>
-                          <td className="px-5 py-4"><TypePill type={row.type} /></td>
-                          <td className="px-5 py-4 text-[15px] text-[#344A67]">{row.owner}</td>
-                          <td className="px-5 py-4 text-[15px] leading-7 text-[#4D6485]">{row.action}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <Pagination page={orphanedPage} total={orphanedSort.sorted.length} onPage={setOrphanedPage} />
-            </div>
-          ) : null}
-
-          {activeTab === "over" ? (
-            <div className="overflow-hidden rounded-[24px] border border-[#DCE3EE] bg-white shadow-[0_18px_42px_-34px_rgba(12,35,60,0.24)]">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1100px] border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#DCE3EE] bg-[#F6F9FC]">
-                      <SortableHeader label="Risk ID" column="id" activeColumn={overSort.col} dir={overSort.dir} onSort={overSort.handleSort} />
-                      <SortableHeader label="Risk Description" column="desc" activeColumn={overSort.col} dir={overSort.dir} onSort={overSort.handleSort} />
-                      <SortableHeader label="Process Area" column="area" activeColumn={overSort.col} dir={overSort.dir} onSort={overSort.handleSort} />
-                      <SortableHeader label="Risk Rating" column="rating" activeColumn={overSort.col} dir={overSort.dir} onSort={overSort.handleSort} />
-                      <SortableHeader label="Controls Mapped" column="count" activeColumn={overSort.col} dir={overSort.dir} onSort={overSort.handleSort} className="text-center" />
-                      <th className="px-5 py-4 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-[#7E91AE]">Recommendation</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {overSort.sorted.map((row) => (
-                      <tr key={row.id} className="border-b border-[#E7EDF4] align-top last:border-0 hover:bg-[#FAFCFE]">
-                        <td className="px-5 py-4 text-[14px] font-bold text-[#00338D]">{row.id}</td>
-                        <td className="px-5 py-4 text-[15px] leading-7 text-[#344A67]">{row.desc}</td>
-                        <td className="px-5 py-4 text-[15px] text-[#344A67]">{row.area}</td>
-                        <td className="px-5 py-4"><RatingPill rating={row.rating} /></td>
-                        <td className="px-5 py-4 text-center text-[15px] font-bold text-[#00338D]">{row.count}</td>
-                        <td className="px-5 py-4 text-[15px] leading-7 text-[#4D6485]">{row.rec}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : null}
-        </>
-      )}
-    </TraceStandalonePage>
+          </>
+        )}
+      </main>
+      <Footer />
+    </div>
   );
 }

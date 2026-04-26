@@ -5,7 +5,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import HeroSection from "@/components/HeroSection";
-import TracePageBody from "@/components/TracePageBody";
 import HowItWorks from "@/components/HowItWorks";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -646,7 +645,8 @@ export default function RegulatoryTestingPage() {
   return (
     <div className="h-full flex flex-col" style={pageFontStyle}>
       <HeroSection title="Regulatory Testing" subtitle="Compare regulations or assess RCM documents against regulatory requirements" icon={Scale} />
-      <TracePageBody width="wide" tint contentClassName="space-y-6">
+      <div className="flex-1 overflow-auto bg-[#F0F2F7] px-6 py-7">
+      <div className="mx-auto max-w-[1180px] space-y-6">
 
         <HowItWorks
           steps={[
@@ -1584,7 +1584,8 @@ export default function RegulatoryTestingPage() {
             </div>
           </>
         )}
-      </TracePageBody>
+      </div>
+      </div>
     </div>
   );
 }

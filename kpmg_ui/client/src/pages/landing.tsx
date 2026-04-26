@@ -14,6 +14,7 @@ import {
   LogOut,
   MessageSquare,
   Scale,
+  Settings,
   ShieldCheck,
   TestTube,
   Workflow,
@@ -88,6 +89,15 @@ const FEATURE_CARDS: FeatureCard[] = [
     functionLabel: "Asset intelligence",
     accent: "#1E49E2",
     icon: Database,
+    category: "Oversight and Libraries",
+  },
+  {
+    title: "Risk Register",
+    path: "/risk-register",
+    description: "Maintains a consolidated register of your enterprise risks — capturing ownership, inherent and residual ratings, control linkages, and live remediation status across the full risk landscape.",
+    functionLabel: "Risk intelligence",
+    accent: "#7213EA",
+    icon: Workflow,
     category: "Oversight and Libraries",
   },
   {
@@ -195,8 +205,8 @@ const HERO_SUMMARY = [
   },
   {
     label: "Library foundations",
-    value: "4",
-    description: "Regulatory obligations, controls, frameworks, and asset context anchor the downstream analysis stack.",
+    value: "5",
+    description: "Regulatory obligations library, controls library, risk register, asset register, and asset context anchors downstream analysis.",
   },
 ];
 

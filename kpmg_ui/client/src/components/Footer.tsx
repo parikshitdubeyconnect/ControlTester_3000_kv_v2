@@ -1,10 +1,10 @@
 export default function Footer() {
   return (
     <footer
-      className="trace-footer flex flex-wrap items-center justify-between gap-2 px-6 py-2.5 md:px-10"
+      className="flex flex-wrap items-center justify-between gap-2 px-6 md:px-10 py-2"
       style={{
-        background: "#E9EEF5",
-        borderTop: "1px solid rgba(0, 51, 141, 0.08)",
+        background: "#E4E8EF",
+        borderTop: "1px solid #D2D7E0",
       }}
     >
       <div
@@ -16,9 +16,9 @@ export default function Footer() {
       <span
         className="text-[10px] font-semibold uppercase tracking-[0.5px] rounded-full px-2.5 py-0.5 flex-shrink-0"
         style={{
-          color: "#4E6078",
-          background: "#F7FAFD",
-          border: "1px solid rgba(0, 51, 141, 0.1)",
+          color: "#5A6478",
+          background: "#F0F2F7",
+          border: "1px solid #D2D7E0",
         }}
       >
         Confidential
